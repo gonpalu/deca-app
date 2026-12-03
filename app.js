@@ -271,7 +271,7 @@ function pintarChipsVehiculos(){
 function nombreDeCA(cliente){
   const iso = hoyISO();
   const nHoy = db.historial.filter(h => h.fechaISO === iso).length;
-  return "deca_" + slugCliente(cliente) + "_" + ddmmyy(iso) + "_" + (nHoy+1) + "_" + azar(4) + ".pdf";
+  return "deca" + slugCliente(cliente) + ddmmyy(iso) + "_" + (nHoy+1) + azar(4) + ".pdf";
 }
 const URL_BASE = "https://gonpalu.github.io/Deca/";
 
