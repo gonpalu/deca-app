@@ -1,4 +1,4 @@
-const CACHE = "gonpalu-deca-v2";
+const CACHE = "gonpalu-deca-v3";
 const ASSETS = ["./", "index.html", "app.js", "logo-data.js", "jspdf.umd.min.js",
                 "qrcode.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
