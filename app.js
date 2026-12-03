@@ -63,6 +63,18 @@ function ir(v){
   window.scrollTo(0,0);
 }
 vistas.forEach(x => { const n = $("nav-"+x); if (n) n.onclick = () => ir(x); });
+$("cabecera").onclick = () => ir("nuevo");
+
+/* ---------- limpiar formulario ---------- */
+$("btn-limpiar").onclick = () => {
+  ["c-nombre","c-nif","c-dom","observ"].forEach(id => $(id).value = "");
+  $("envios").innerHTML = "";
+  nuevoEnvio();
+  $("estado").className = ""; $("estado").textContent = "";
+  $("qr-vista").classList.add("oculto");
+  $("btn-compartir").classList.add("oculto");
+  window.scrollTo(0,0);
+};
 
 /* ---------- helpers ---------- */
 function hoyISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
