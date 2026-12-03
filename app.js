@@ -41,6 +41,10 @@ function cargar(){
         (d.origenes||[]).concat(d.destinos||[]).forEach(x => { if (x && !l.includes(x)) l.push(x); });
         if (l.length) d.lugares = l;
       }
+      // migración: vehículos guardados, sembrados con la matrícula de Ajustes
+      if (!d.vehiculos) {
+        d.vehiculos = (d.transportista && d.transportista.matricula) ? [d.transportista.matricula] : [];
+      }
       delete d.origenes; delete d.destinos;
       return Object.assign(JSON.parse(JSON.stringify(DEF)), d);
     }
@@ -67,7 +71,8 @@ $("cabecera").onclick = () => ir("nuevo");
 
 /* ---------- limpiar formulario ---------- */
 $("btn-limpiar").onclick = () => {
-  ["c-nombre","c-nif","c-dom","observ"].forEach(id => $(id).value = "");
+  ["c-nombre","c-nif","c-dom","observ-t","observ-c"].forEach(id => $(id).value = "");
+  $("vehiculo").value = db.transportista.matricula || "";
   $("envios").innerHTML = "";
   nuevoEnvio();
   $("estado").className = ""; $("estado").textContent = "";
@@ -251,12 +256,22 @@ function pintarChipsPlantillas(){
   });
 }
 
+function pintarChipsVehiculos(){
+  const box = $("chips-vehiculos"); if (!box) return;
+  box.innerHTML = "";
+  db.vehiculos.forEach(m => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = m;
+    b.onclick = () => { $("vehiculo").value = m; };
+    box.appendChild(b);
+  });
+}
+
 /* ---------- nombre de fichero ---------- */
 function nombreDeCA(cliente){
   const iso = hoyISO();
   const nHoy = db.historial.filter(h => h.fechaISO === iso).length;
-  const base = "deca" + slugCliente(cliente) + ddmmyy(iso) + "-" + (nHoy+1);
-  return base + "-" + azar(10) + ".pdf";
+  return "deca_" + slugCliente(cliente) + "_" + ddmmyy(iso) + "_" + (nHoy+1) + "_" + azar(4) + ".pdf";
 }
 const URL_BASE = "https://gonpalu.github.io/Deca/";
 
@@ -329,16 +344,16 @@ function construirPDF(datos, url, qrPng){
   rowsR.forEach(r => { y = yR; yR += fila(r[0], r[1], colX[1], etqW, colW - etqW) + 1.2; });
   y = Math.max(yL, yR) + 4;
 
-  // Vehículo / Conductor
+  // Conductor / Vehículo
   const yV = y;
   doc.setFontSize(11); doc.setFont("helvetica","bold");
-  doc.text("VEHÍCULO", colX[0], yV);
-  doc.text("CONDUCTOR", colX[1], yV);
+  doc.text("CONDUCTOR", colX[0], yV);
+  doc.text("VEHÍCULO", colX[1], yV);
   yL = yV + 6; yR = yV + 6;
-  y = yL; yL += fila("Matrícula", T.matricula, colX[0], etqW, colW - etqW) + 1.2;
   [["Nombre", T.conductor], ["DNI", T.dni], ["Teléfono", T.telefono]].forEach(r => {
-    y = yR; yR += fila(r[0], r[1], colX[1], etqW, colW - etqW) + 1.2;
+    y = yL; yL += fila(r[0], r[1], colX[0], etqW, colW - etqW) + 1.2;
   });
+  y = yR; yR += fila("Matrícula", datos.vehiculo || T.matricula, colX[1], etqW, colW - etqW) + 1.2;
   y = Math.max(yL, yR) + 5;
 
   // Envíos
@@ -362,7 +377,9 @@ function construirPDF(datos, url, qrPng){
 
   // Observaciones
   const obs = [];
-  if (datos.observ) obs.push(datos.observ);
+  if (datos.observT) obs.push("Del transportista: " + datos.observT);
+  if (datos.observC) obs.push("Del cargador: " + datos.observC);
+  if (datos.observ) obs.push(datos.observ); // formato antiguo
   obs.push("Transportista efectivo: " + T.conductor + " " + T.dni);
   seccion("OBSERVACIONES");
   doc.setFontSize(9.5); doc.setFont("helvetica","normal");
@@ -425,7 +442,9 @@ $("btn-generar").onclick = async () => {
   const datos = {
     cliente: { nombre: $("c-nombre").value.trim(), nif: $("c-nif").value.trim(), domicilio: $("c-dom").value.trim() },
     envios: leerEnvios().filter(e => e.origen || e.destino || e.mercancia),
-    observ: $("observ").value.trim()
+    vehiculo: $("vehiculo").value.trim(),
+    observT: $("observ-t").value.trim(),
+    observC: $("observ-c").value.trim()
   };
   if (!datos.cliente.nombre) { estado("aviso","Falta el nombre del cargador contractual."); return; }
   if (!datos.envios.length || !datos.envios[0].origen || !datos.envios[0].destino) {
@@ -453,6 +472,7 @@ $("btn-generar").onclick = async () => {
     if (e.destino && !db.lugares.includes(e.destino)) db.lugares.push(e.destino);
     if (e.mercancia && !db.mercancias.includes(e.mercancia)) db.mercancias.push(e.mercancia);
   });
+  if (datos.vehiculo && !db.vehiculos.includes(datos.vehiculo)) db.vehiculos.push(datos.vehiculo);
 
   ultimo = { filename, url, datos };
 
@@ -481,7 +501,7 @@ $("btn-generar").onclick = async () => {
     estado("error","📥 DeCA guardado en el móvil, pero <strong>NO se ha subido a GitHub: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial.");
   }
   guardar();
-  pintarChipsClientes(); pintarChipsPlantillas();
+  pintarChipsClientes(); pintarChipsPlantillas(); pintarChipsVehiculos();
   $("btn-compartir").classList.remove("oculto");
 };
 
@@ -503,7 +523,7 @@ $("btn-gestionar-hist").onclick = () => {
   $("btn-gestionar-hist").textContent = modoGestionHist ? "✔️ Terminar de gestionar" : "✏️ Gestionar historial";
   pintarHistorial();
 };
-function nombreFirmado(filename){ return filename.replace(/\.pdf$/i, "-firmado.pdf"); }
+function nombreFirmado(filename){ return filename.replace(/\.pdf$/i, "_firmado.pdf"); }
 function pintarHistorial(){
   const box = $("historial"); box.innerHTML = "";
   $("hist-vacio").style.display = db.historial.length ? "none" : "block";
@@ -569,7 +589,9 @@ function reusarEntrada(i){
   $("c-nombre").value = d.cliente.nombre || "";
   $("c-nif").value = d.cliente.nif || "";
   $("c-dom").value = d.cliente.domicilio || "";
-  $("observ").value = d.observ || "";
+  $("observ-t").value = d.observT || d.observ || "";
+  $("observ-c").value = d.observC || "";
+  $("vehiculo").value = d.vehiculo || db.transportista.matricula || "";
   $("envios").innerHTML = "";
   (d.envios && d.envios.length ? d.envios : [{}]).forEach(e => nuevoEnvio(e));
   $("estado").className = ""; $("estado").textContent = "";
@@ -633,9 +655,11 @@ function pintarDatos(){
   lista("lista-clientes", db.clientes, "cliente");
   lista("lista-lugares", db.lugares, "lugar");
   lista("lista-mercancias", db.mercancias, "mercancía");
+  lista("lista-vehiculos", db.vehiculos, "vehículo");
 }
 $("add-lugar").onclick = () => { const v=$("nuevo-lugar").value.trim(); if(v){db.lugares.push(v);$("nuevo-lugar").value="";guardar();pintarDatos();} };
 $("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); if(v){db.mercancias.push(v);$("nueva-mercancia").value="";guardar();pintarDatos();} };
+$("add-vehiculo").onclick = () => { const v=$("nuevo-vehiculo").value.trim().toUpperCase(); if(v && !db.vehiculos.includes(v)){db.vehiculos.push(v);} $("nuevo-vehiculo").value="";guardar();pintarDatos();pintarChipsVehiculos(); };
 
 /* ---------- ajustes ---------- */
 function cargarAjustes(){
@@ -661,6 +685,8 @@ $("btn-guardar").onclick = () => {
 /* ---------- inicio ---------- */
 pintarChipsClientes();
 pintarChipsPlantillas();
+pintarChipsVehiculos();
+$("vehiculo").value = db.transportista.matricula || "";
 nuevoEnvio();
 cargarAjustes();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
