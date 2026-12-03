@@ -1,0 +1,569 @@
+/* Gonpalu DeCAs - generador de Documentos electrónicos de Control Administrativo */
+const $ = id => document.getElementById(id);
+const LS = "gonpalu-deca-v1";
+
+const DEF = {
+  token: "",
+  transportista: {
+    empresa: "Gonpalu Transportes y Servicios SL",
+    nif: "B19312131",
+    domicilio: "C/ Echegaray 535, Montecalderón, 19170 El Casar (Guadalajara)",
+    matricula: "9794KGR",
+    conductor: "Gonzalo Martín Jiménez",
+    dni: "03120567L",
+    telefono: "+34659088499"
+  },
+  clientes: [
+    { nombre: "Bcn New Logistics SL", nif: "B61588026",
+      domicilio: "Ricardo de la Cierva, 28-30, 08635 Sant Esteve Sesrovires (Barcelona)" }
+  ],
+  origenes: [
+    "Bcn New Logistics SL, Avenida de Europa 5, 19290 Fontanar (Guadalajara)"
+  ],
+  destinos: [
+    "Rhenus Logística, Av. Anselmo Lorenzo, 3. Parque Logístico Barral, 28831 San Fernando de Henares (Madrid)",
+    "Centros comerciales Carrefour SA, Avenida construcción 2-4 Polígono Industrial Miralcampo, 19200 Azuqueca de Henares (Guadalajara)"
+  ],
+  mercancias: [
+    "Vinotecas y equipos de frío (Enterprise Ibérica)",
+    "Cosméticos y bazar (cliente Albert Roger)",
+    "Pellets"
+  ],
+  historial: []
+};
+
+let db = cargar();
+function cargar(){
+  try {
+    const d = JSON.parse(localStorage.getItem(LS));
+    if (d) return Object.assign(JSON.parse(JSON.stringify(DEF)), d);
+  } catch(e){}
+  return JSON.parse(JSON.stringify(DEF));
+}
+function guardar(){ localStorage.setItem(LS, JSON.stringify(db)); }
+
+$("logo-img").src = GONPALU_LOGO;
+
+/* ---------- navegación ---------- */
+const vistas = ["nuevo","historial","datos","ajustes"];
+function ir(v){
+  vistas.forEach(x => {
+    $("vista-"+x).classList.toggle("oculto", x!==v);
+    $("nav-"+x).classList.toggle("activo", x===v);
+  });
+  if (v==="historial") pintarHistorial();
+  if (v==="datos") pintarDatos();
+}
+vistas.forEach(x => $("nav-"+x).onclick = () => ir(x));
+
+/* ---------- helpers ---------- */
+function hoyISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function fmtFecha(iso){ const p=iso.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }
+function ddmmyy(iso){ const p=iso.split("-"); return p[2]+p[1]+p[0].slice(2); }
+function slugCliente(n){
+  const t = (n||"").normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .split(/[^A-Za-z0-9]+/).filter(Boolean)[0] || "deca";
+  return t.toLowerCase().slice(0,12);
+}
+function azar(n){
+  const c="abcdefghijklmnopqrstuvwxyz0123456789"; let s="";
+  const a = new Uint32Array(n); crypto.getRandomValues(a);
+  for (let i=0;i<n;i++) s += c[a[i]%c.length];
+  return s;
+}
+function estado(tipo, msg){
+  const e=$("estado"); e.className = "estado estado-"+tipo; e.innerHTML = msg;
+}
+function numTxt(v, suf){ v=(v||"").trim(); return v ? v + suf : ""; }
+
+/* ---------- pizarras de firma ---------- */
+function pizarra(canvasId, limpiarId){
+  const cv = $(canvasId);
+  const esc = 2;
+  let dibujado = false, trazando = false, lx = 0, ly = 0;
+  function ajustar(){
+    const r = cv.getBoundingClientRect();
+    if (!cv._init && r.width > 0) {
+      cv.width = r.width * esc; cv.height = 150 * esc; cv._init = true;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.lineWidth = 2.2 * esc; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = "#101418";
+    }
+  }
+  function pos(ev){
+    const r = cv.getBoundingClientRect();
+    const t = ev.touches ? ev.touches[0] : ev;
+    return [ (t.clientX - r.left) * esc, (t.clientY - r.top) * esc ];
+  }
+  function empezar(ev){ ajustar(); trazando = true; [lx,ly] = pos(ev); ev.preventDefault(); }
+  function mover(ev){
+    if (!trazando) return;
+    const [x,y] = pos(ev);
+    const ctx = cv.getContext("2d");
+    ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(x,y); ctx.stroke();
+    lx = x; ly = y; dibujado = true; ev.preventDefault();
+  }
+  function terminar(){ trazando = false; }
+  cv.addEventListener("touchstart", empezar, {passive:false});
+  cv.addEventListener("touchmove", mover, {passive:false});
+  cv.addEventListener("touchend", terminar);
+  cv.addEventListener("mousedown", empezar);
+  cv.addEventListener("mousemove", mover);
+  cv.addEventListener("mouseup", terminar);
+  function limpiar(){
+    ajustar();
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
+    dibujado = false;
+  }
+  $(limpiarId).onclick = limpiar;
+  return {
+    vacia: () => !dibujado,
+    png: () => dibujado ? cv.toDataURL("image/png") : null,
+    limpiar
+  };
+}
+const pizarraOrigen = pizarra("f-o-pad", "f-o-limpiar");
+const pizarraDestino = pizarra("f-d-pad", "f-d-limpiar");
+
+/* ---------- QR ---------- */
+function qrDataURL(txt, cell){
+  const qr = qrcode(0, "M"); qr.addData(txt); qr.make();
+  const n = qr.getModuleCount(), m = 4, s = (n + m*2) * cell;
+  const cv = document.createElement("canvas"); cv.width = cv.height = s;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,s,s);
+  ctx.fillStyle = "#000000";
+  for (let r=0;r<n;r++) for (let c=0;c<n;c++)
+    if (qr.isDark(r,c)) ctx.fillRect((c+m)*cell,(r+m)*cell,cell,cell);
+  return cv.toDataURL("image/png");
+}
+
+/* ---------- envíos UI ---------- */
+let envioCount = 0;
+function nuevoEnvio(datos){
+  envioCount++;
+  const id = envioCount;
+  const div = document.createElement("div");
+  div.className = "envio"; div.dataset.eid = id;
+  div.innerHTML = `
+    <h3>Envío ${id} <button class="borrar" title="Quitar envío">✕</button></h3>
+    <div class="fila">
+      <div><label>Fecha</label><input type="date" class="e-fecha" value="${hoyISO()}"></div>
+      <div><label>Albarán</label><input class="e-albaran" inputmode="numeric" placeholder="14031226"></div>
+    </div>
+    <label>Origen</label><input class="e-origen" placeholder="Empresa, dirección, población">
+    <div class="chips chips-o"></div>
+    <label>Destino</label><input class="e-destino" placeholder="Empresa, dirección, población">
+    <div class="chips chips-d"></div>
+    <label>Mercancía</label><input class="e-mercancia" placeholder="Cosméticos y bazar">
+    <div class="chips chips-m"></div>
+    <div class="fila">
+      <div><label>Peso (kg)</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
+      <div><label>Bultos</label><input class="e-bultos" placeholder="5 palets"></div>
+      <div><label>Vol. (m³)</label><input class="e-vol" inputmode="decimal" placeholder="10"></div>
+    </div>`;
+  div.querySelector(".borrar").onclick = () => {
+    if (document.querySelectorAll(".envio").length > 1) div.remove();
+    else estado("aviso","Tiene que haber al menos un envío.");
+  };
+  const chips = (sel, lista, target) => {
+    const box = div.querySelector(sel);
+    lista.forEach(t => {
+      const b = document.createElement("button");
+      b.className="chip"; b.textContent=t.length>34 ? t.slice(0,33)+"…" : t; b.title=t;
+      b.onclick = () => { div.querySelector(target).value = t; };
+      box.appendChild(b);
+    });
+  };
+  chips(".chips-o", db.origenes, ".e-origen");
+  chips(".chips-d", db.destinos, ".e-destino");
+  chips(".chips-m", db.mercancias, ".e-mercancia");
+  $("envios").appendChild(div);
+  if (datos) {
+    if (datos.fecha) div.querySelector(".e-fecha").value = datos.fecha;
+    ["albaran","origen","destino","mercancia","peso","bultos","vol"].forEach(k => {
+      if (datos[k] != null) div.querySelector(".e-"+k).value = datos[k];
+    });
+  }
+  return div;
+}
+$("btn-envio").onclick = () => nuevoEnvio();
+
+function leerEnvios(){
+  return [...document.querySelectorAll(".envio")].map(d => ({
+    fecha: d.querySelector(".e-fecha").value || hoyISO(),
+    albaran: d.querySelector(".e-albaran").value.trim(),
+    origen: d.querySelector(".e-origen").value.trim(),
+    destino: d.querySelector(".e-destino").value.trim(),
+    mercancia: d.querySelector(".e-mercancia").value.trim(),
+    peso: d.querySelector(".e-peso").value.trim(),
+    bultos: d.querySelector(".e-bultos").value.trim(),
+    vol: d.querySelector(".e-vol").value.trim()
+  }));
+}
+
+/* ---------- chips de clientes y plantillas ---------- */
+function pintarChipsClientes(){
+  const box = $("chips-clientes"); box.innerHTML = "";
+  db.clientes.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = c.nombre;
+    b.onclick = () => { $("c-nombre").value=c.nombre; $("c-nif").value=c.nif||""; $("c-dom").value=c.domicilio||""; };
+    box.appendChild(b);
+  });
+}
+function pintarChipsPlantillas(){
+  const box = $("chips-plantillas"); box.innerHTML = "";
+  const plantillas = [
+    { nombre: "🔁 Lanzadera BCN → Rhenus", cliente: "Bcn New Logistics SL",
+      origen: db.origenes[0], destino: db.destinos[0] }
+  ];
+  plantillas.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "chip chip-plantilla"; b.textContent = p.nombre;
+    b.onclick = () => {
+      const c = db.clientes.find(x => x.nombre === p.cliente);
+      if (c) { $("c-nombre").value=c.nombre; $("c-nif").value=c.nif||""; $("c-dom").value=c.domicilio||""; }
+      const e = document.querySelector(".envio");
+      if (e) { e.querySelector(".e-origen").value = p.origen||""; e.querySelector(".e-destino").value = p.destino||""; }
+      window.scrollTo({top:0, behavior:"smooth"});
+    };
+    box.appendChild(b);
+  });
+}
+
+/* ---------- nombre de fichero ---------- */
+function nombreDeCA(cliente){
+  const iso = hoyISO();
+  const nHoy = db.historial.filter(h => h.fechaISO === iso).length;
+  const base = "deca" + slugCliente(cliente) + ddmmyy(iso) + "-" + (nHoy+1);
+  return base + "-" + azar(10) + ".pdf";
+}
+const URL_BASE = "https://gonpalu.github.io/Deca/";
+
+/* ---------- PDF ---------- */
+function construirPDF(datos, url, qrPng){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"mm", format:"a4" });
+  const T = db.transportista;
+  const M = 14, ANCHO = 210 - M*2;
+  let y = 10;
+
+  // Logo arriba a la izquierda
+  const logoW = 42, logoH = logoW * GONPALU_LOGO_RATIO;
+  doc.addImage(GONPALU_LOGO, "PNG", M, y, logoW, logoH);
+
+  // QR arriba a la derecha con la URL debajo
+  const qs = 28, qx = 210 - M - qs;
+  doc.addImage(qrPng, "PNG", qx, y, qs, qs);
+  doc.setFontSize(5.5); doc.setTextColor(120);
+  const urlLineas = doc.splitTextToSize(url, qs);
+  doc.text(urlLineas, qx + qs/2, y + qs + 2.5, { align:"center" });
+
+  y = Math.max(y + logoH, y + qs + 3 + urlLineas.length*2.6) + 8;
+
+  doc.setTextColor(0);
+  doc.setFontSize(14); doc.setFont("helvetica","bold");
+  doc.text("Documento electrónico de Control Administrativo (DeCA)", M, y);
+  y += 5;
+  doc.setFontSize(8.5); doc.setFont("helvetica","normal"); doc.setTextColor(90);
+  doc.text("Resolución de 5 de junio de 2026 · Orden FOM/2861/2012, art. 6", M, y);
+  y += 9;
+
+  function seccion(t){
+    if (y > 268) { doc.addPage(); y = 16; }
+    doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(0);
+    doc.text(t, M, y); y += 6;
+  }
+  function fila(etq, val, x, wEtq, wVal){
+    doc.setFontSize(8.5); doc.setFont("helvetica","bold"); doc.setTextColor(0);
+    doc.text(etq, x, y);
+    doc.setFontSize(9.5); doc.setFont("helvetica","normal");
+    const lns = doc.splitTextToSize(String(val||"—"), wVal);
+    doc.text(lns, x + wEtq, y);
+    return lns.length * 4.2;
+  }
+  function dosBloques(izq, dch){
+    const colW = ANCHO/2 - 4;
+    const y0 = y;
+    seccionEn(izq.t, M, colW);
+    const h1 = y - y0;
+    y = y0;
+    seccionEn(dch.t, M + ANCHO/2, colW);
+    const h2 = y - y0;
+    y = y0 + Math.max(h1,h2) + 4;
+    function seccionEn(t, x, w){
+      doc.setFontSize(11); doc.setFont("helvetica","bold"); doc.setTextColor(0);
+      doc.text(t, x, y); y += 6;
+    }
+  }
+  // Cargador / Transportista (dos columnas)
+  const yB = y;
+  const colX = [M, M + ANCHO/2], colW = ANCHO/2 - 4, etqW = 20;
+  doc.setFontSize(11); doc.setFont("helvetica","bold");
+  doc.text("CARGADOR CONTRACTUAL", colX[0], yB);
+  doc.text("TRANSPORTISTA EFECTIVO", colX[1], yB);
+  let yL = yB + 6, yR = yB + 6;
+  const rowsL = [["Nombre", datos.cliente.nombre], ["NIF", datos.cliente.nif], ["Domicilio", datos.cliente.domicilio]];
+  const rowsR = [["Nombre", T.empresa], ["NIF", T.nif], ["Domicilio", T.domicilio]];
+  rowsL.forEach(r => { y = yL; yL += fila(r[0], r[1], colX[0], etqW, colW - etqW) + 1.2; });
+  rowsR.forEach(r => { y = yR; yR += fila(r[0], r[1], colX[1], etqW, colW - etqW) + 1.2; });
+  y = Math.max(yL, yR) + 4;
+
+  // Vehículo / Conductor
+  const yV = y;
+  doc.setFontSize(11); doc.setFont("helvetica","bold");
+  doc.text("VEHÍCULO", colX[0], yV);
+  doc.text("CONDUCTOR", colX[1], yV);
+  yL = yV + 6; yR = yV + 6;
+  y = yL; yL += fila("Matrícula", T.matricula, colX[0], etqW, colW - etqW) + 1.2;
+  [["Nombre", T.conductor], ["DNI", T.dni], ["Teléfono", T.telefono]].forEach(r => {
+    y = yR; yR += fila(r[0], r[1], colX[1], etqW, colW - etqW) + 1.2;
+  });
+  y = Math.max(yL, yR) + 5;
+
+  // Envíos
+  seccion("ENVÍOS AGRUPADOS (" + datos.envios.length + ")");
+  datos.envios.forEach((e, i) => {
+    if (y > 235) { doc.addPage(); y = 16; }
+    doc.setFontSize(10); doc.setFont("helvetica","bold"); doc.setTextColor(0);
+    doc.text((i+1) + "  " + fmtFecha(e.fecha), M, y); y += 5.5;
+    const carga = [
+      e.peso ? "Peso: " + e.peso + " kg" : "",
+      e.bultos ? "Bultos: " + e.bultos : "",
+      e.vol ? "Vol.: " + e.vol + " m³" : ""
+    ].filter(Boolean).join(" · ");
+    [["Origen", e.origen], ["Destino", e.destino], ["Mercancía", e.mercancia],
+     ["Albarán", e.albaran], ["Carga", carga]].forEach(r => {
+      if (y > 272) { doc.addPage(); y = 16; }
+      y += fila(r[0], r[1], M, etqW + 2, ANCHO - etqW - 2) + 1.2;
+    });
+    y += 3;
+  });
+
+  // Observaciones
+  const obs = [];
+  if (datos.observ) obs.push(datos.observ);
+  obs.push("Transportista efectivo: " + T.conductor + " " + T.dni);
+  seccion("OBSERVACIONES");
+  doc.setFontSize(9.5); doc.setFont("helvetica","normal");
+  obs.forEach(o => {
+    const lns = doc.splitTextToSize(o, ANCHO);
+    if (y + lns.length*4.2 > 282) { doc.addPage(); y = 16; }
+    doc.text(lns, M, y); y += lns.length*4.2 + 1;
+  });
+
+  // Firmas (opcional)
+  const f = datos.firmas || {};
+  const hayOrigen = f.origen && (f.origen.png || f.origen.nombre);
+  const hayDestino = f.destino && (f.destino.png || f.destino.nombre);
+  if (hayOrigen || hayDestino) {
+    if (y > 225) { doc.addPage(); y = 16; }
+    seccion("FIRMAS");
+    const colW2 = ANCHO/2 - 4, sigW = 62, sigH = 26;
+    const columnas = [];
+    if (hayOrigen) columnas.push({ x: M, titulo: "ORIGEN", f: f.origen });
+    if (hayDestino) columnas.push({ x: hayOrigen ? M + ANCHO/2 : M, titulo: "DESTINO", f: f.destino });
+    let yMax = y;
+    columnas.forEach(c => {
+      let yy = y;
+      doc.setFontSize(8.5); doc.setFont("helvetica","bold"); doc.setTextColor(0);
+      doc.text(c.titulo, c.x, yy);
+      doc.setFontSize(9.5); doc.setFont("helvetica","normal");
+      doc.text("Firma: " + (c.f.nombre || ""), c.x + 20, yy);
+      yy += 3;
+      if (c.f.png) { doc.addImage(c.f.png, "PNG", c.x, yy, sigW, sigH); yy += sigH; }
+      yMax = Math.max(yMax, yy);
+    });
+    y = yMax + 4;
+  }
+  return doc;
+}
+
+/* ---------- subida a GitHub ---------- */
+async function subirAGitHub(filename, base64){
+  const resp = await fetch("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
+    method: "PUT",
+    headers: {
+      "Authorization": "Bearer " + db.token,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ message: "DeCA " + filename, content: base64 })
+  });
+  if (resp.status === 201) return { ok:true };
+  if (resp.status === 401) return { ok:false, error:"La clave de GitHub no es válida. Revísala en Ajustes." };
+  if (resp.status === 403 || resp.status === 404)
+    return { ok:false, error:"La clave no tiene permiso sobre el repositorio Deca (código " + resp.status + ")." };
+  let msg = "Error " + resp.status + " al subir.";
+  try { const j = await resp.json(); if (j.message) msg += " " + j.message; } catch(e){}
+  return { ok:false, error: msg };
+}
+
+/* ---------- generar ---------- */
+let ultimo = null; // {file, url, filename}
+$("btn-generar").onclick = async () => {
+  const datos = {
+    cliente: { nombre: $("c-nombre").value.trim(), nif: $("c-nif").value.trim(), domicilio: $("c-dom").value.trim() },
+    envios: leerEnvios().filter(e => e.origen || e.destino || e.mercancia),
+    observ: $("observ").value.trim(),
+    firmas: {
+      origen: { nombre: $("f-o-nombre").value.trim(), png: pizarraOrigen.png() },
+      destino: { nombre: $("f-d-nombre").value.trim(), png: pizarraDestino.png() }
+    }
+  };
+  if (!datos.cliente.nombre) { estado("aviso","Falta el nombre del cargador contractual."); return; }
+  if (!datos.envios.length || !datos.envios[0].origen || !datos.envios[0].destino) {
+    estado("aviso","Falta el origen o el destino del envío."); return;
+  }
+
+  const filename = nombreDeCA(datos.cliente.nombre);
+  const url = URL_BASE + filename;
+  const qrPng = qrDataURL(url, 5);
+  const doc = construirPDF(datos, url, qrPng);
+  const base64 = doc.output("datauristring").split(",")[1];
+
+  // guardar en el móvil
+  doc.save(filename);
+
+  const entrada = { filename, url, fechaISO: hoyISO(), cliente: datos.cliente.nombre,
+                    subido: false, datos };
+  db.historial.unshift(entrada);
+
+  // aprender cliente / textos nuevos
+  if (datos.cliente.nombre && !db.clientes.some(c => c.nombre === datos.cliente.nombre))
+    db.clientes.push(datos.cliente);
+  datos.envios.forEach(e => {
+    if (e.origen && !db.origenes.includes(e.origen)) db.origenes.push(e.origen);
+    if (e.destino && !db.destinos.includes(e.destino)) db.destinos.push(e.destino);
+    if (e.mercancia && !db.mercancias.includes(e.mercancia)) db.mercancias.push(e.mercancia);
+  });
+
+  ultimo = { filename, url, datos };
+
+  // vista del QR
+  $("qr-img").src = qrPng;
+  $("qr-url").textContent = url;
+  $("qr-vista").classList.remove("oculto");
+
+  // subir
+  if (db.token) {
+    estado("aviso","⏳ Subiendo el DeCA a tu GitHub…");
+    try {
+      const r = await subirAGitHub(filename, base64);
+      if (r.ok) {
+        entrada.subido = true;
+        estado("ok","✅ <strong>DeCA guardado y subido.</strong><br>" + url +
+          "<br><span style='font-size:14px'>La web tarda un minuto en actualizarse; el QR funciona en cuanto se actualiza.</span>");
+      } else {
+        estado("error","📥 Guardado en el móvil, pero <strong>no se pudo subir</strong>: " + r.error +
+          "<br>Puedes reintentarlo desde Historial.");
+      }
+    } catch(e) {
+      estado("error","📥 Guardado en el móvil, pero <strong>sin conexión</strong> no se pudo subir. Reintenta desde Historial.");
+    }
+  } else {
+    estado("aviso","📥 DeCA guardado en el móvil. Para subirlo a tu GitHub pon la clave en ⚙️ Ajustes y reintenta desde Historial.");
+  }
+  guardar();
+  pintarChipsClientes(); pintarChipsPlantillas();
+  $("btn-compartir").classList.remove("oculto");
+  pizarraOrigen.limpiar(); pizarraDestino.limpiar();
+  $("f-o-nombre").value = ""; $("f-d-nombre").value = "";
+};
+
+$("btn-compartir").onclick = async () => {
+  if (!ultimo) return;
+  const doc = construirPDF(ultimo.datos, ultimo.url, qrDataURL(ultimo.url, 5));
+  const blob = doc.output("blob");
+  const file = new File([blob], ultimo.filename, { type: "application/pdf" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch(e){ if (e && e.name === "AbortError") return; }
+  }
+  window.open("https://wa.me/?text=" + encodeURIComponent("DeCA: " + ultimo.url), "_blank");
+};
+
+/* ---------- historial ---------- */
+function pintarHistorial(){
+  const box = $("historial"); box.innerHTML = "";
+  $("hist-vacio").style.display = db.historial.length ? "none" : "block";
+  db.historial.forEach((h, i) => {
+    const div = document.createElement("div"); div.className = "hist-item";
+    const info = document.createElement("div"); info.className = "info";
+    info.innerHTML = `<div class="nombre">${h.filename}</div>
+      <div class="detalle">${fmtFecha(h.fechaISO)} · ${h.cliente}</div>`;
+    const acc = document.createElement("div"); acc.className = "acciones";
+    const bPdf = document.createElement("button"); bPdf.className = "mini"; bPdf.textContent = "📄 PDF";
+    bPdf.onclick = () => construirPDF(h.datos, h.url, qrDataURL(h.url, 5)).save(h.filename);
+    const bSub = document.createElement("button");
+    if (h.subido) { bSub.className = "mini ok"; bSub.textContent = "✅ Subido"; }
+    else {
+      bSub.className = "mini subir"; bSub.textContent = "⬆️ Subir";
+      bSub.onclick = async () => {
+        if (!db.token) { alert("Pon primero la clave de GitHub en Ajustes."); return; }
+        bSub.textContent = "⏳";
+        try {
+          const doc = construirPDF(h.datos, h.url, qrDataURL(h.url, 5));
+          const r = await subirAGitHub(h.filename, doc.output("datauristring").split(",")[1]);
+          if (r.ok) { h.subido = true; guardar(); pintarHistorial(); }
+          else { bSub.textContent = "⬆️ Subir"; alert(r.error); }
+        } catch(e) { bSub.textContent = "⬆️ Subir"; alert("Sin conexión. Inténtalo de nuevo."); }
+      };
+    }
+    acc.appendChild(bPdf); acc.appendChild(bSub);
+    div.appendChild(info); div.appendChild(acc);
+    box.appendChild(div);
+  });
+}
+
+/* ---------- datos (entidades) ---------- */
+function pintarDatos(){
+  const lista = (id, arr) => {
+    const box = $(id); box.innerHTML = "";
+    arr.forEach((t, i) => {
+      const d = document.createElement("div"); d.className = "entidad";
+      const txt = document.createElement("div"); txt.className = "txt";
+      txt.textContent = typeof t === "string" ? t : (t.nombre + (t.nif ? " · " + t.nif : ""));
+      const b = document.createElement("button"); b.className = "borrar"; b.textContent = "✕";
+      b.onclick = () => { arr.splice(i,1); guardar(); pintarDatos(); pintarChipsClientes(); pintarChipsPlantillas(); };
+      d.appendChild(txt); d.appendChild(b); box.appendChild(d);
+    });
+  };
+  lista("lista-clientes", db.clientes);
+  lista("lista-origenes", db.origenes);
+  lista("lista-destinos", db.destinos);
+  lista("lista-mercancias", db.mercancias);
+}
+$("add-origen").onclick = () => { const v=$("nuevo-origen").value.trim(); if(v){db.origenes.push(v);$("nuevo-origen").value="";guardar();pintarDatos();} };
+$("add-destino").onclick = () => { const v=$("nuevo-destino").value.trim(); if(v){db.destinos.push(v);$("nuevo-destino").value="";guardar();pintarDatos();} };
+$("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); if(v){db.mercancias.push(v);$("nueva-mercancia").value="";guardar();pintarDatos();} };
+
+/* ---------- ajustes ---------- */
+function cargarAjustes(){
+  const T = db.transportista;
+  $("a-token").value = db.token || "";
+  $("a-empresa").value = T.empresa; $("a-nif").value = T.nif; $("a-domicilio").value = T.domicilio;
+  $("a-matricula").value = T.matricula; $("a-conductor").value = T.conductor;
+  $("a-dni").value = T.dni; $("a-telefono").value = T.telefono;
+}
+$("btn-guardar").onclick = () => {
+  db.token = $("a-token").value.trim();
+  db.transportista = {
+    empresa: $("a-empresa").value.trim(), nif: $("a-nif").value.trim(),
+    domicilio: $("a-domicilio").value.trim(), matricula: $("a-matricula").value.trim(),
+    conductor: $("a-conductor").value.trim(), dni: $("a-dni").value.trim(),
+    telefono: $("a-telefono").value.trim()
+  };
+  guardar();
+  $("guardado-ok").textContent = "✅ Guardado en este móvil.";
+  setTimeout(() => $("guardado-ok").textContent = "", 2500);
+};
+
+/* ---------- inicio ---------- */
+pintarChipsClientes();
+pintarChipsPlantillas();
+nuevoEnvio();
+cargarAjustes();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
