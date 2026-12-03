@@ -497,6 +497,12 @@ $("btn-compartir").onclick = async () => {
 };
 
 /* ---------- historial ---------- */
+let modoGestionHist = false;
+$("btn-gestionar-hist").onclick = () => {
+  modoGestionHist = !modoGestionHist;
+  $("btn-gestionar-hist").textContent = modoGestionHist ? "✔️ Terminar de gestionar" : "✏️ Gestionar historial";
+  pintarHistorial();
+};
 function nombreFirmado(filename){ return filename.replace(/\.pdf$/i, "-firmado.pdf"); }
 function pintarHistorial(){
   const box = $("historial"); box.innerHTML = "";
@@ -538,9 +544,38 @@ function pintarHistorial(){
       };
     }
     acc.appendChild(bSub);
+    if (modoGestionHist) {
+      const bReusar = document.createElement("button"); bReusar.className = "mini"; bReusar.textContent = "↩️";
+      bReusar.title = "Reusar como base para uno nuevo";
+      bReusar.onclick = () => reusarEntrada(i);
+      acc.appendChild(bReusar);
+      const bDel = document.createElement("button"); bDel.className = "borrar"; bDel.textContent = "✕";
+      bDel.title = "Quitar del historial";
+      bDel.onclick = () => {
+        if (!confirm("¿Quitar " + h.filename + " del historial?\n\nEl PDF subido a GitHub no se borra; su QR seguirá funcionando.")) return;
+        db.historial.splice(i,1); guardar(); pintarHistorial();
+      };
+      acc.appendChild(bDel);
+    }
     div.appendChild(info); div.appendChild(acc);
     box.appendChild(div);
   });
+}
+
+/* ---------- reusar un DeCA como base ---------- */
+function reusarEntrada(i){
+  const h = db.historial[i];
+  const d = h.datos;
+  $("c-nombre").value = d.cliente.nombre || "";
+  $("c-nif").value = d.cliente.nif || "";
+  $("c-dom").value = d.cliente.domicilio || "";
+  $("observ").value = d.observ || "";
+  $("envios").innerHTML = "";
+  (d.envios && d.envios.length ? d.envios : [{}]).forEach(e => nuevoEnvio(e));
+  $("estado").className = ""; $("estado").textContent = "";
+  $("qr-vista").classList.add("oculto"); $("btn-compartir").classList.add("oculto");
+  ir("nuevo");
+  estado("aviso","↩️ Datos cargados de " + h.filename + ". Al emitir se crea un DeCA NUEVO; el original no se modifica.");
 }
 
 /* ---------- firmar entrega ---------- */
