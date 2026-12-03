@@ -140,20 +140,7 @@
     <h2>Observaciones</h2>
     <input id="observ" placeholder="Opcional">
 
-    <h2>Firmas (opcional)</h2>
-    <div class="tarjeta">
-      <label>Firma en origen</label>
-      <input id="f-o-nombre" placeholder="Nombre de quien firma en origen">
-      <canvas id="f-o-pad" class="pad"></canvas>
-      <div class="firma-vacia">Que firmen con el dedo en el recuadro blanco.</div>
-      <button class="boton boton-suave boton-mini" id="f-o-limpiar">🧽 Borrar firma</button>
-      <label>Firma en destino</label>
-      <input id="f-d-nombre" placeholder="Nombre de quien firma en destino">
-      <canvas id="f-d-pad" class="pad"></canvas>
-      <button class="boton boton-suave boton-mini" id="f-d-limpiar">🧽 Borrar firma</button>
-    </div>
-
-    <button class="boton boton-principal" id="btn-generar">📄 Generar DeCA</button>
+    <button class="boton boton-principal" id="btn-generar">📄 Emitir DeCA</button>
     <div id="estado"></div>
     <div id="qr-vista" class="oculto">
       <img id="qr-img" alt="QR del DeCA">
@@ -169,23 +156,36 @@
     <div class="nota" id="hist-vacio">Todavía no hay ninguno. Los que generes quedan aquí guardados.</div>
   </section>
 
+  <!-- FIRMAR ENTREGA -->
+  <section id="vista-firmar" class="oculto">
+    <h2>Firmar entrega</h2>
+    <div class="nota" id="firmar-deca-nombre"></div>
+    <div class="tarjeta">
+      <label>Nombre de quien firma la entrega</label>
+      <input id="f-nombre" placeholder="Nombre y apellidos">
+      <label>Firma (con el dedo)</label>
+      <canvas id="f-pad" class="pad"></canvas>
+      <button class="boton boton-suave boton-mini" id="f-limpiar">🧽 Borrar firma</button>
+    </div>
+    <button class="boton boton-principal" id="btn-firmar">✍️ Generar comprobante firmado</button>
+    <div id="estado-firma"></div>
+    <div class="nota">Genera una COPIA firmada del DeCA (comprobante de entrega). El DeCA original no se modifica nunca.</div>
+    <button class="boton boton-suave" id="btn-firmar-volver">← Volver al historial</button>
+  </section>
+
   <!-- DATOS -->
   <section id="vista-datos" class="oculto">
+    <button class="boton boton-suave boton-mini" id="btn-gestionar">✏️ Gestionar (borrar elementos)</button>
     <h2>Clientes</h2>
-    <div class="nota">Se guardan al generar un DeCA con el cliente relleno.</div>
+    <div class="nota">Se guardan al emitir un DeCA con el cliente relleno.</div>
     <div id="lista-clientes"></div>
-    <h2>Orígenes</h2>
+    <h2>Lugares (orígenes y destinos)</h2>
+    <div class="nota">Una única libreta: cada lugar sirve tanto de origen como de destino.</div>
     <div class="fila">
-      <div><input id="nuevo-origen" placeholder="Nuevo origen"></div>
-      <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-origen">＋</button></div>
+      <div><input id="nuevo-lugar" placeholder="Nuevo lugar (empresa, dirección, población)"></div>
+      <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-lugar">＋</button></div>
     </div>
-    <div id="lista-origenes"></div>
-    <h2>Destinos</h2>
-    <div class="fila">
-      <div><input id="nuevo-destino" placeholder="Nuevo destino"></div>
-      <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-destino">＋</button></div>
-    </div>
-    <div id="lista-destinos"></div>
+    <div id="lista-lugares"></div>
     <h2>Mercancías</h2>
     <div class="fila">
       <div><input id="nueva-mercancia" placeholder="Nueva mercancía"></div>
