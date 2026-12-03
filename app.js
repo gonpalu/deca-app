@@ -82,7 +82,7 @@ $("btn-limpiar").onclick = () => {
 };
 
 /* ---------- helpers ---------- */
-function hoyISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function hoyISO(){ const d=new Date(); const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
 function fmtFecha(iso){ const p=iso.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }
 function ddmmyy(iso){ const p=iso.split("-"); return p[2]+p[1]+p[0].slice(2); }
 function slugCliente(n){
