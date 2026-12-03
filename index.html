@@ -137,8 +137,15 @@
     <div id="envios"></div>
     <button class="boton boton-suave" id="btn-envio">＋ Añadir otro envío</button>
 
+    <h2>Vehículo</h2>
+    <div class="chips" id="chips-vehiculos"></div>
+    <input id="vehiculo" placeholder="Matrícula">
+
     <h2>Observaciones</h2>
-    <input id="observ" placeholder="Opcional">
+    <label>Del transportista</label>
+    <input id="observ-t" placeholder="Opcional">
+    <label>Del cargador</label>
+    <input id="observ-c" placeholder="Opcional">
 
     <button class="boton boton-principal" id="btn-generar">📄 Emitir DeCA</button>
     <button class="boton boton-suave boton-mini" id="btn-limpiar">🧹 Limpiar formulario</button>
@@ -194,6 +201,13 @@
       <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-mercancia">＋</button></div>
     </div>
     <div id="lista-mercancias"></div>
+    <h2>Vehículos</h2>
+    <div class="nota">Las matrículas que usas; al emitir puedes elegir una o escribir otra.</div>
+    <div class="fila">
+      <div><input id="nuevo-vehiculo" placeholder="Nueva matrícula"></div>
+      <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-vehiculo">＋</button></div>
+    </div>
+    <div id="lista-vehiculos"></div>
   </section>
 
   <!-- AJUSTES -->
@@ -225,6 +239,6 @@
 <script src="logo-data.js?v=3"></script>
 <script src="jspdf.umd.min.js?v=3"></script>
 <script src="qrcode.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
