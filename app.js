@@ -229,16 +229,15 @@ function leerEnvios(){
 /* ---------- desplegables de valores guardados ---------- */
 /* combos: campo de texto + botón ▼ con lista de guardados (compatible con iPhone) */
 const COMBOS = {
-  clientes:   { input: () => $("c-nombre"), valores: () => db.clientes.map(c => c.nombre),
-                alElegir: v => { const c = db.clientes.find(x => x.nombre === v);
-                                 if (c) { $("c-nif").value = c.nif || ""; $("c-dom").value = c.domicilio || ""; } } },
-  vehiculos:  { input: () => $("vehiculo"), valores: () => db.vehiculos },
-  mercancias: { input: btn => btn.parentElement.querySelector("input"), valores: () => db.mercancias }
+  clientes:   { valores: () => db.clientes.map(c => c.nombre) },
+  vehiculos:  { valores: () => db.vehiculos },
+  mercancias: { valores: () => db.mercancias },
+  lugares:    { valores: () => db.lugares }
 };
 function cerrarCombos(){ document.querySelectorAll(".lista-combo").forEach(l => l.remove()); }
 function abrirCombo(btn){
   const cfg = COMBOS[btn.dataset.combo]; if (!cfg) return;
-  const input = typeof cfg.input === "function" && cfg.input.length ? cfg.input(btn) : cfg.input();
+  const input = btn.parentElement.querySelector("input,textarea");
   if (!input) return;
   const abierta = btn.parentElement.parentElement.querySelector(".lista-combo");
   cerrarCombos();
@@ -250,7 +249,7 @@ function abrirCombo(btn){
   }
   vals.forEach(v => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = v;
-    b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); if (cfg.alElegir) cfg.alElegir(v); cerrarCombos(); };
+    b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); cerrarCombos(); };
     lista.appendChild(b);
   });
   btn.parentElement.parentElement.appendChild(lista);
@@ -828,7 +827,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v12 · 4 dic 02:05";
+const APP_VERSION = "v13 · 4 dic 02:10";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
