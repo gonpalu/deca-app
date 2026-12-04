@@ -115,14 +115,15 @@
   .envio h3{margin-top:0; display:flex; justify-content:space-between; align-items:center;}
   .borrar{
     background:#4a2c2c; color:#ff9c9c; border:none; border-radius:12px;
-    font-size:18px; width:44px; height:44px; cursor:pointer; flex:0 0 auto;
+    font-size:16px; min-width:44px; width:auto; padding:0 12px; height:44px; cursor:pointer; flex:0 0 auto;
   }
-  .hist-item{display:flex; justify-content:space-between; align-items:center; gap:8px;
+  .hist-item{display:flex; flex-direction:column; align-items:stretch; gap:8px;
     padding:10px 0; border-bottom:1px solid #2c3540;}
   .hist-item .info{flex:1; min-width:0;}
   .hist-item .nombre{font-weight:700; font-size:16px; overflow:hidden; text-overflow:ellipsis;}
   .hist-item .detalle{font-size:14px; color:var(--suave);}
-  .hist-item .acciones{display:flex; gap:6px;}
+  .hist-item .acciones{display:flex; flex-wrap:wrap; gap:6px;}
+  .hist-item .nombre{white-space:normal; word-break:break-word;}
   .mini{
     background:#2c3640; color:var(--texto); border:none; border-radius:10px;
     padding:9px 11px; font-size:15px; font-weight:600; cursor:pointer; white-space:nowrap;
@@ -280,7 +281,7 @@
     <h3 style="margin-top:18px">Copia de seguridad</h3>
     <p style="font-size:14px">Guarda una copia de todos tus datos (historial, clientes, lugares, llave) en Archivos. Si algún día se borra la app, la restauras aquí.</p>
     <button class="boton boton-principal" id="btn-backup">💾 Guardar copia de seguridad</button>
-    <label class="boton" id="lbl-restore" style="display:block;text-align:center;margin-top:10px">📥 Restaurar copia<input type="file" id="file-restore" accept=".json,application/json,text/plain" style="display:none"></label>
+    <label class="boton" id="lbl-restore" style="display:block;text-align:center;margin-top:10px">📥 Restaurar copia<input type="file" id="file-restore" style="display:none"></label>
     <div id="backup-estado" style="margin-top:8px;font-size:14px"></div>
     <button class="boton boton-principal" id="btn-actualizar" style="margin-top:18px">🔄 Actualizar app</button>
     <div class="nota" id="version-app" style="margin-top:18px; text-align:center; opacity:.6"></div>
@@ -297,6 +298,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>
