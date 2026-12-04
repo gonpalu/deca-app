@@ -1014,7 +1014,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v40 · 4 dic 10:40";
+const APP_VERSION = "v41 · 4 dic 11:00";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1124,3 +1124,61 @@ document.addEventListener("touchmove", e => { if (e.touches && e.touches.length 
 function autoAjustar(t){ if (!t.offsetParent) return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 4) + "px"; }
 document.addEventListener("input", e => { if (e.target && e.target.tagName === "TEXTAREA" && e.target.id !== "registro-eventos") autoAjustar(e.target); });
 setInterval(() => { document.querySelectorAll("textarea").forEach(t => { if (t.id === "registro-eventos" || !t.offsetParent) return; const k = t.value + "|" + t.offsetWidth; if (t.dataset.k !== k) { t.dataset.k = k; autoAjustar(t); } }); }, 500);
+
+/* ---------- datos añadidos desde sus DeCAs antiguos (solo se AÑADEN los que falten; una vez) ---------- */
+const SEMILLA_V = 1;
+const SEMILLA = {
+  clientes: [
+    { nombre: "Leroy Merlin España SLU", nif: "B84818442", domicilio: "Avenida de la Vega 2, 28108 Alcobendas (Madrid)" },
+    { nombre: "Loaner Healthcare Services SL", nif: "B87033940", domicilio: "Avenida de Ajalvir 46 Nave 9, 28806 Alcalá de Henares (Madrid)" },
+    { nombre: "Mougar Soluciones SL", nif: "B19328095", domicilio: "Robledal 5, 19290 Fontanar (Guadalajara)" },
+    { nombre: "Ecomvalue 21 S.L.", nif: "B87374112", domicilio: "Calle Juan de Oro 4 Nave H, 28806 Alcalá de Henares (Madrid)" },
+    { nombre: "Jaime", nif: "03126262X", domicilio: "Plaza de las Burgas 7, 2C, 19004 Guadalajara (Guadalajara)" }
+  ],
+  lugares: [
+    "Gonpalu Transportes y Servicios SL, Calle Francisco Aritio, 156-158 Nave 22, 19004 Guadalajara (Guadalajara)",
+    "Leroy Merlín SLU, Trafalgar sn. PI el Balconcillo, 19004 Guadalajara (Guadalajara)",
+    "Mougar Soluciones, Francisco Calvo y Garrido, 19193 Taracena (Guadalajara)",
+    "Leroy Merlin, Francisco Calvo y Garrido, 19193 Taracena (Guadalajara)",
+    "Konica Minolta Taller, Calle Franklin, 28906 Getafe (Madrid)",
+    "Johnson & Johnson, Avenida Fuentenueva 12, 28703 San Sebastián de los Reyes (Madrid)",
+    "Feria de Valencia, Av. De les Fires, s/n Pobles de l'Oest, 46035 Valencia (Valencia)",
+    "Loaner Healthcare Services SL, Avenida de Ajalvir 46 nave 9, 28806 Alcalá de Henares (Madrid)",
+    "CBL Logistica, Av Fuentemar 22, 28820 Coslada (Madrid)",
+    "Metro market Azuqueca, Conde Romanones 29, 19200 Azuqueca de Henares (Guadalajara)",
+    "Asociación nacional de Industria, Calle Maestro Ángel Llorca, seis planta 12, 28003 Madrid (Madrid)",
+    "Leroy Merlín LAS ROZAS, Autopista A6 km 22, 28232 Las Rozas (Madrid)",
+    "Leroy Merlín SANSE MEGAPARK, A1 Salida 19, 28701 San Sebastián de los Reyes (Madrid)",
+    "Ecomvalue 21 S.L., Calle Juan de Oro 4 Nave H, 28806 Alcalá de Henares (Madrid)",
+    "Hispapost, Avenida Industria 22 nave 8, 28823 Coslada (Madrid)",
+    "Cotsco Depot, Camino Lastra 101, 19190 Torija (Guadalajara)",
+    "Jaime, Plaza de las Burgas 7, 2C, 19004 Guadalajara (Guadalajara)",
+    "Jaime, Carretera de Almonacid, Almonacid de Zorita (Guadalajara)",
+    "Complejo Pérez Mateos, Calle del Doctor Pérez Mateos SN, 03550 San Juan de Alicante (Alicante)",
+    "Celia (particular), El paseo de la fraternidad 41, 28850 Torrejón (Madrid)",
+    "Seitrans, Calle cerrajeros 9, 28830 San Fernando de Henares (Madrid)",
+    "Estátiva proyectos y construcciones, Carrer Riu Rau, 1, 46117 Bétera (Valencia)",
+    "ID Pinto, Calle Halcones 1, 28320 Pinto (Madrid)",
+    "Greenvolt, Facultad de Farmacia, Pl. de Ramón y Cajal s/n, Moncloa, 28040 Madrid (Madrid)",
+    "Sideraceros sl, Calle uranio 12, 28330 San Martín de la Vega (Madrid)",
+    "Universidad politécnica madrid, Av complutense 30, 28040 Madrid (Madrid)",
+    "Hotel Eurostars Puerta Madrid, Calle Juan Rizi 5, 28027 Madrid (Madrid)",
+    "Juan Garicano (particular), Calle Menéndez Pidal número 20 3º C, 28036 Madrid (Madrid)",
+    "Juan Antonio Mora, Calle Castelló 117 5º, 28006 Madrid (Madrid)",
+    "Isabel (cliente particular), Calle hinojo 91 B urbanización Peña Lagos, 19129 Pareja (Guadalajara)"
+  ],
+  mercancias: ["Pellets", "Impresoras", "Material para cursos de medicina", "Cosméticos Bazar", "Bazar Construcción y Jardín (tienda)", "Soportes y embalajes", "Congeladores", "Vinotecas e impresoras", "Vinotecas y accesorios Feria", "Suelo vinílico", "Lastre obra", "Sobres papel", "Mudanza enseres", "Mesas cursos medicina", "Mercancía de bazar y jardín", "Varios bazar y jardín"]
+};
+function claveSem(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+(function aplicarSemilla(){
+  if ((db.semilla || 0) >= SEMILLA_V) return;
+  const antes = [db.clientes.length, db.lugares.length, db.mercancias.length];
+  const kc = new Set(db.clientes.map(c => claveSem(c.nombre)));
+  SEMILLA.clientes.forEach(c => { if (!kc.has(claveSem(c.nombre))) { db.clientes.push(Object.assign({}, c)); kc.add(claveSem(c.nombre)); } });
+  const kl = new Set(db.lugares.map(claveSem));
+  SEMILLA.lugares.forEach(l => { if (!kl.has(claveSem(l))) { db.lugares.push(l); kl.add(claveSem(l)); } });
+  const km = new Set(db.mercancias.map(claveSem));
+  SEMILLA.mercancias.forEach(m => { if (!km.has(claveSem(m))) { db.mercancias.push(m); km.add(claveSem(m)); } });
+  db.semilla = SEMILLA_V; guardar();
+  try { logEvento("Datos añadidos de DeCAs antiguos: " + (db.clientes.length-antes[0]) + " clientes, " + (db.lugares.length-antes[1]) + " lugares, " + (db.mercancias.length-antes[2]) + " mercancías"); } catch(e){}
+})();
