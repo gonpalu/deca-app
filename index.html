@@ -46,6 +46,12 @@
   label.con-sel{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   details.detalles-cliente{margin:0 0 10px;}
   details.detalles-cliente summary{cursor:pointer; color:var(--suave,#9aa); font-size:14px; padding:6px 0;}
+  .combo{display:flex; gap:6px; align-items:stretch;}
+  .combo input{flex:1; min-width:0;}
+  .btn-combo{flex:0 0 auto; width:46px; border:0; border-radius:10px; background:var(--caja,#1c2733); color:var(--texto,#eee); font-size:16px;}
+  .lista-combo{margin:4px 0 10px; border:1px solid #2a3a4a; border-radius:10px; overflow:hidden;}
+  .lista-combo button{display:block; width:100%; text-align:left; padding:12px; background:#141d27; color:var(--texto,#eee); border:0; border-bottom:1px solid #22303e; font-size:15px;}
+  .lista-combo button:last-child{border-bottom:0;}
   input:focus,select:focus,textarea:focus{outline:none; border-color:var(--azul2);}
   /* iOS: el input date nativo sale más alto y centrado; igualarlo al resto */
   input[type="date"]{
@@ -136,7 +142,7 @@
     <select id="sel-plantillas" class="selector"></select>
     <h2>Cargador contractual</h2>
     <div class="fila">
-      <div><label>Nombre</label><input id="c-nombre" list="dl-clientes" placeholder="Escribe o elige de la lista"></div>
+      <div><label>Nombre</label><div class="combo"><input id="c-nombre" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div></div>
     </div>
     <details class="detalles-cliente">
       <summary>➕ NIF y domicilio (solo si es un cliente nuevo)</summary>
@@ -152,7 +158,7 @@
     <button class="boton boton-suave" id="btn-envio">＋ Añadir otro envío</button>
 
     <h2>Vehículo</h2>
-    <input id="vehiculo" list="dl-vehiculos" placeholder="Matrícula (escribe o elige)">
+    <div class="combo"><input id="vehiculo" placeholder="Matrícula (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="vehiculos">▼</button></div>
 
     <h2>Observaciones</h2>
     <label>Del transportista</label>
@@ -258,12 +264,9 @@
     <label>Teléfono conductor</label><input id="a-telefono">
     <button class="boton boton-principal" id="btn-guardar">💾 Guardar ajustes</button>
     <div class="nota" id="guardado-ok"></div>
+    <div class="nota" id="version-app" style="margin-top:18px; text-align:center; opacity:.6"></div>
   </section>
 
-<datalist id="dl-clientes"></datalist>
-<datalist id="dl-vehiculos"></datalist>
-<datalist id="dl-merc"></datalist>
-<datalist id="dl-lugares"></datalist>
 </main>
 <nav>
   <button id="nav-nuevo" class="activo"><span class="ico">🚛</span>DeCA</button>
@@ -271,9 +274,9 @@
   <button id="nav-datos"><span class="ico">📇</span>Datos</button>
   <button id="nav-ajustes"><span class="ico">⚙️</span>Ajustes</button>
 </nav>
-<script src="logo-data.js?v=7"></script>
-<script src="jspdf.umd.min.js?v=7"></script>
-<script src="qrcode.js?v=7"></script>
-<script src="app.js?v=11"></script>
+<script src="logo-data.js?v=8"></script>
+<script src="jspdf.umd.min.js?v=8"></script>
+<script src="qrcode.js?v=8"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
