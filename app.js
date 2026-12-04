@@ -452,6 +452,18 @@ function construirPDF(datos, url, qrPng){
     y += 2.5;
   });
 
+  // Observaciones (solo si hay)
+  const obT = (datos.observT || datos.observ || "").trim(), obC = (datos.observC || "").trim();
+  if (obT || obC) {
+    seccion("OBSERVACIONES");
+    [["Transportista", obT], ["Cargador", obC]].forEach(p => {
+      if (!p[1]) return;
+      if (y > 268) { doc.addPage(); y = 16; }
+      y += fila(p[0], p[1], M, 26, ANCHO - 26) + 1.5;
+    });
+    y += 2.5;
+  }
+
   // Firmas (opcional): lista [{titulo, nombre, png}]; admite el formato antiguo {origen,destino}
   let listaFirmas = [];
   const f = datos.firmas;
@@ -942,7 +954,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v28 · 4 dic 09:10";
+const APP_VERSION = "v29 · 4 dic 09:15";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
