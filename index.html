@@ -46,7 +46,8 @@
   label.con-sel{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   details.detalles-cliente{margin:0 0 10px;}
   details.detalles-cliente summary{cursor:pointer; color:var(--suave,#9aa); font-size:14px; padding:6px 0;}
-  .btn-rutas{width:100%; padding:14px; margin:0 0 10px; font-size:17px; text-align:left;}
+  .btn-combo.btn-rutas{display:block; width:100%; flex:none; padding:18px 14px; margin:0 0 10px; font-size:19px; font-weight:700; text-align:left; white-space:normal; line-height:1.3; border:2px solid #2a3a4a;}
+  .lista-combo button{white-space:normal; line-height:1.3;}
   .combo{display:flex; gap:6px; align-items:stretch;}
   .combo input, .combo textarea{flex:1; min-width:0;}
   .btn-combo{flex:0 0 auto; width:46px; border:0; border-radius:10px; background:var(--caja,#1c2733); color:var(--texto,#eee); font-size:16px;}
@@ -95,7 +96,8 @@
   }
   nav button.activo{color:var(--naranja);}
   nav button .ico{display:block; font-size:24px; margin-bottom:2px;}
-  .oculto{display:none;}
+  .oculto{display:none !important;}
+  #banner-pend:not(.oculto){display:flex;}
   .estado{
     border-radius:14px; padding:12px 14px; margin-top:16px; font-size:17px; line-height:1.45;
   }
@@ -136,6 +138,7 @@
 </head>
 <body>
 <header id="cabecera" title="Ir al inicio" style="cursor:pointer"><span class="logo-badge"><img id="logo-img" alt="Gonpalu"></span><span>Gonpalu · DeCAs</span><span style="margin-left:auto;font-size:20px">🏠</span></header>
+<div id="banner-pend" class="oculto" style="position:sticky;top:0;z-index:50;background:#7a1f1f;color:#fff;border:3px solid #ff6b6b;padding:14px;gap:10px;align-items:center;font-size:18px;font-weight:700"><span id="banner-txt" style="flex:1"></span><button id="banner-btn" style="font-size:18px;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#7a1f1f;font-weight:800">⬆️ Subir ahora</button></div>
 <main>
 
   <!-- NUEVO DECA -->
@@ -278,6 +281,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
