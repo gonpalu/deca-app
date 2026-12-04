@@ -188,8 +188,8 @@ function nuevoEnvio(datos){
     <h3>Envío  <button class="borrar" title="Quitar envío">✕</button></h3>
     <label>Fecha</label><input type="date" class="e-fecha" value="${hoyISO()}">
     <label>Albarán</label><input class="e-albaran" placeholder="14031226 o ALB-123">
-    <label class="con-sel">Origen <select class="sel-o sel-mini"></select></label><textarea class="e-origen" rows="2" placeholder="Empresa, dirección, población"></textarea>
-    <label class="con-sel">Destino <select class="sel-d sel-mini"></select></label><textarea class="e-destino" rows="2" placeholder="Empresa, dirección, población"></textarea>
+    <label>Origen</label><div class="combo"><textarea class="e-origen" rows="2" placeholder="Escribe o toca ▼"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
+    <label>Destino</label><div class="combo"><textarea class="e-destino" rows="2" placeholder="Escribe o toca ▼"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
     <label>Mercancía</label><div class="combo"><input class="e-mercancia" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
       <div><label>Peso (kg)</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
@@ -230,12 +230,23 @@ function leerEnvios(){
 /* combos: campo de texto + botón ▼ con lista de guardados (compatible con iPhone) */
 const COMBOS = {
   clientes:   { valores: () => db.clientes.map(c => c.nombre) },
-  vehiculos:  { valores: () => db.vehiculos },
+  vehiculos:  { valores: () => Array.from(new Set([db.transportista.matricula].concat(db.vehiculos).filter(Boolean))) },
   mercancias: { valores: () => db.mercancias },
   lugares:    { valores: () => db.lugares }
 };
 function cerrarCombos(){ document.querySelectorAll(".lista-combo").forEach(l => l.remove()); }
+function abrirRutas(btn){
+  const cont = btn.parentElement;
+  const abierta = cont.querySelector(".lista-combo");
+  cerrarCombos(); if (abierta) return;
+  const lista = document.createElement("div"); lista.className = "lista-combo";
+  const ps = db.plantillas.slice().sort((a,b) => a.nombre.localeCompare(b.nombre,"es"));
+  if (!ps.length) { const b=document.createElement("button"); b.type="button"; b.disabled=true; b.textContent="(todavía no hay rutas; créalas en Datos)"; lista.appendChild(b); }
+  ps.forEach(p => { const b=document.createElement("button"); b.type="button"; b.textContent="🔁 "+p.nombre; b.onclick=()=>{ aplicarPlantilla(p); cerrarCombos(); }; lista.appendChild(b); });
+  cont.appendChild(lista);
+}
 function abrirCombo(btn){
+  if (btn.dataset.combo === "rutas") return abrirRutas(btn);
   const cfg = COMBOS[btn.dataset.combo]; if (!cfg) return;
   const input = btn.parentElement.querySelector("input,textarea");
   if (!input) return;
@@ -259,15 +270,7 @@ document.addEventListener("click", ev => {
   if (btn) { abrirCombo(btn); return; }
   if (!ev.target.closest(".lista-combo")) cerrarCombos();
 });
-function pintarSelPlantillas(){
-  const el = $("sel-plantillas");
-  el.innerHTML = "";
-  const p0 = document.createElement("option"); p0.value = ""; p0.textContent = "🔁 Rutas habituales…"; el.appendChild(p0);
-  db.plantillas.map((p, idx) => ({p, idx})).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre, "es")).forEach(({p, idx}) => {
-    const o = document.createElement("option"); o.value = idx; o.textContent = "🔁 " + p.nombre; el.appendChild(o);
-  });
-  el.onchange = () => { const p = db.plantillas[+el.value]; if (p) aplicarPlantilla(p); el.value = ""; };
-}
+function pintarSelPlantillas(){}
 function selectsEnvio(){
   document.querySelectorAll(".envio").forEach(e => {
     [[".sel-o", ".e-origen"], [".sel-d", ".e-destino"]].forEach(([selSel, campo]) => {
@@ -286,6 +289,10 @@ function pintarSelects(){
   pintarSelPlantillas();
   selectsEnvio();
 }
+$("nc-nombre").addEventListener("change", () => {
+  const c = db.clientes.find(x => x.nombre.toLowerCase() === $("nc-nombre").value.trim().toLowerCase());
+  if (c) { $("nc-nombre").value = c.nombre; $("nc-nif").value = c.nif || ""; $("nc-dom").value = c.domicilio || ""; }
+});
 $("c-nombre").addEventListener("change", () => {
   const v = $("c-nombre").value.trim().toLowerCase();
   const c = db.clientes.find(x => x.nombre.toLowerCase() === v);
@@ -345,9 +352,7 @@ function construirPDF(datos, url, qrPng){
     const cuando = firmasDoc[0].fechaHora ? fmtFechaHora(firmasDoc[0].fechaHora) : "";
     doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(180, 40, 40);
     doc.text("DOCUMENTO MODIFICADO: firma de entrega añadida" + (cuando ? " el " + cuando : "") + ".", M, y);
-    y += 4;
     doc.setFont("helvetica","normal"); doc.setTextColor(90);
-    doc.text("Mismo documento y mismo QR que el DeCA original; esta copia ya está firmada.", M, y);
   }
   y += 5;
 
@@ -790,8 +795,9 @@ $("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); 
 $("add-vehiculo").onclick = () => { const v=$("nuevo-vehiculo").value.trim().toUpperCase(); if(v && !db.vehiculos.includes(v)){db.vehiculos.push(v);} $("nuevo-vehiculo").value="";guardar();pintarDatos();pintarSelects(); };
 let editPlantillaIdx = null;
 $("add-plantilla").onclick = () => {
-  const nombre = $("p-nombre").value.trim();
-  if (!nombre) return;
+  const l1 = t => (t||"").split("\n")[0].trim();
+  const nombre = $("p-nombre").value.trim() || (l1($("p-origen").value) + (l1($("p-destino").value) ? " → " + l1($("p-destino").value) : "")).trim();
+  if (!nombre) { alert("Pon un nombre a la ruta (o al menos origen y destino)."); return; }
   const p = { nombre, cliente: $("p-cliente").value.trim(),
     origen: $("p-origen").value.trim(), destino: $("p-destino").value.trim(),
     mercancia: $("p-mercancia").value.trim(),
@@ -827,7 +833,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v13 · 4 dic 02:10";
+const APP_VERSION = "v14 · 4 dic 08:10";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
