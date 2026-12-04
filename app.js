@@ -38,6 +38,11 @@ const DEF = {
 
 let db = cargar();
 ["clientes","lugares","mercancias","vehiculos","plantillas","historial","eventos"].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+if (!db.alias || typeof db.alias !== "object" || Array.isArray(db.alias)) db.alias = {};
+function aliasAuto(l){ return String(l).split(/[\n,]/)[0].trim() || String(l).trim(); }
+function aliasDe(l){ return (db.alias && db.alias[l]) || aliasAuto(l); }
+function asegurarAlias(){ let c = false; db.lugares.forEach(l => { if (!db.alias[l]) { db.alias[l] = aliasAuto(l); c = true; } }); if (c) guardar(); }
+
 function cargar(){
   try {
     const d = JSON.parse(localStorage.getItem(LS));
@@ -245,6 +250,15 @@ const COMBOS = {
   mercancias: { valores: () => db.mercancias },
   lugares:    { valores: () => db.lugares }
 };
+function crearOpcion(esLugar, v){
+  const b = document.createElement("button"); b.type = "button";
+  if (esLugar) {
+    const s1 = document.createElement("div"); s1.textContent = aliasDe(v); s1.style.fontWeight = "700";
+    const s2 = document.createElement("div"); s2.textContent = String(v).replace(/\n/g, ", "); s2.style.cssText = "font-size:13px;color:#9aa7b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+    b.appendChild(s1); b.appendChild(s2);
+  } else b.textContent = v;
+  return b;
+}
 function cerrarCombos(){ document.querySelectorAll(".lista-combo").forEach(l => l.remove()); }
 function abrirRutas(btn){
   const cont = btn.parentElement;
@@ -265,13 +279,14 @@ function abrirCombo(btn){
   cerrarCombos();
   if (abierta) return; // estaba abierta: solo cerrar
   const lista = document.createElement("div"); lista.className = "lista-combo";
-  const vals = cfg.valores().slice().sort((a, b) => a.localeCompare(b, "es"));
+  const esL = btn.dataset.combo === "lugares";
+  const vals = cfg.valores().slice().sort((a, b) => (esL ? aliasDe(a) : a).localeCompare(esL ? aliasDe(b) : b, "es"));
   if (!vals.length) {
     const b = document.createElement("button"); b.type = "button"; b.textContent = "(todavía no hay nada guardado)"; b.disabled = true; lista.appendChild(b);
   }
   vals.forEach(v => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = v;
-    b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); cerrarCombos(); };
+    const b = crearOpcion(esL, v);
+    b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); cerrarCombos(); autoAjustar(input); };
     lista.appendChild(b);
   });
   btn.parentElement.after(lista);
@@ -690,8 +705,8 @@ async function emitirDeca(){
   if (datos.cliente.nombre && !db.clientes.some(c => c.nombre === datos.cliente.nombre))
     db.clientes.push(datos.cliente);
   datos.envios.forEach(e => {
-    if (e.origen && !db.lugares.includes(e.origen)) db.lugares.push(e.origen);
-    if (e.destino && !db.lugares.includes(e.destino)) db.lugares.push(e.destino);
+    if (e.origen && !db.lugares.includes(e.origen)) { db.lugares.push(e.origen); db.alias[e.origen] = aliasAuto(e.origen); }
+    if (e.destino && !db.lugares.includes(e.destino)) { db.lugares.push(e.destino); db.alias[e.destino] = aliasAuto(e.destino); }
     if (e.mercancia && !db.mercancias.includes(e.mercancia)) db.mercancias.push(e.mercancia);
   });
   if (datos.vehiculo && !db.vehiculos.includes(datos.vehiculo)) db.vehiculos.push(datos.vehiculo);
@@ -900,6 +915,25 @@ $("btn-gestionar").onclick = () => {
   $("btn-gestionar").textContent = modoGestion ? "✔️ Terminar de gestionar" : "✏️ Gestionar (borrar elementos)";
   pintarDatos();
 };
+function pintarListaLugares(){
+  const box = $("lista-lugares"); box.innerHTML = "";
+  db.lugares.map((l, i) => ({l, i})).sort((x, y) => aliasDe(x.l).localeCompare(aliasDe(y.l), "es")).forEach(({l, i}) => {
+    const d = document.createElement("div"); d.className = "entidad";
+    const txt = document.createElement("div"); txt.className = "txt";
+    const s1 = document.createElement("div"); s1.textContent = aliasDe(l); s1.style.fontWeight = "700";
+    const s2 = document.createElement("div"); s2.textContent = String(l).replace(/\n/g, ", "); s2.style.cssText = "font-size:13px;color:#9aa7b5";
+    txt.appendChild(s1); txt.appendChild(s2); d.appendChild(txt);
+    if (modoGestion) {
+      const inp = document.createElement("input"); inp.value = aliasDe(l); inp.placeholder = "Alias"; inp.style.cssText = "width:42%;font-size:16px;padding:8px;margin-left:6px";
+      inp.onchange = () => { const v = inp.value.trim() || aliasAuto(l); db.alias[l] = v; guardar(); pintarDatos(); };
+      d.appendChild(inp);
+      const b = document.createElement("button"); b.className = "borrar"; b.textContent = "✕";
+      b.onclick = () => { if (!confirm("¿Borrar este lugar?\n\n" + aliasDe(l) + "\n" + l)) return; db.lugares.splice(i, 1); delete db.alias[l]; guardar(); pintarDatos(); pintarSelects(); };
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  });
+}
 function pintarDatos(){
   const lista = (id, arr, etiqueta, onEdit) => {
     const box = $(id); box.innerHTML = "";
@@ -934,7 +968,7 @@ function pintarDatos(){
     $("add-cliente").textContent = "💾 Guardar cambios";
     window.scrollTo(0,0);
   });
-  lista("lista-lugares", db.lugares, "lugar");
+  pintarListaLugares();
   lista("lista-mercancias", db.mercancias, "mercancía");
   lista("lista-vehiculos", db.vehiculos, "vehículo");
   lista("lista-plantillas", db.plantillas, "ruta", (p, i) => {
@@ -969,7 +1003,8 @@ $("add-lugar").onclick = () => {
   const v = ["nl-nombre","nl-dir","nl-pob"].map(id => $(id).value.trim()).filter(Boolean).join("\n");
   if (!v) { alert("Escribe al menos el nombre o la dirección del lugar."); return; }
   if (!db.lugares.includes(v)) db.lugares.push(v);
-  ["nl-nombre","nl-dir","nl-pob"].forEach(id => $(id).value = "");
+  db.alias[v] = $("nl-alias").value.trim() || db.alias[v] || aliasAuto(v);
+  ["nl-alias","nl-nombre","nl-dir","nl-pob"].forEach(id => $(id).value = "");
   guardar(); pintarDatos(); pintarSelects();
 };
 $("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); if(v){db.mercancias.push(v);$("nueva-mercancia").value="";guardar();pintarDatos();} };
@@ -1014,7 +1049,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v43 · 4 dic 11:40";
+const APP_VERSION = "v44 · 4 dic 12:00";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1231,23 +1266,45 @@ document.addEventListener("input", ev => {
   if (!cfg) return;
   const sig = caja.nextElementSibling; if (sig && sig.classList.contains("lista-combo")) sig.remove();
   const q = normSug(input.value).trim(); if (!q) return;
+  const esL = btn.dataset.combo === "lugares";
   const vals = cfg.valores();
   const empieza = [], palabra = [];
+  const q1 = q.split(/\s+/).length === 1;
   vals.forEach(v => {
-    const n = normSug(v);
-    if (n === q) return;
-    if (n.startsWith(q)) empieza.push(v);
-    else if (n.split(/[^a-z0-9]+/).some(w => w && w.startsWith(q.split(/\s+/).pop()) && q.split(/\s+/).length === 1)) palabra.push(v);
+    const n = normSug(esL ? aliasDe(v) + " " + v : v), na = normSug(esL ? aliasDe(v) : v);
+    if (normSug(v) === q || na === q) return;
+    if (na.startsWith(q) || normSug(v).startsWith(q)) empieza.push(v);
+    else if (q1 && n.split(/[^a-z0-9]+/).some(w => w && w.startsWith(q))) palabra.push(v);
   });
-  const sort = (x, y) => x.localeCompare(y, "es");
-  const res = empieza.sort(sort).concat(palabra.sort(sort)).slice(0, 8);
+  const key = v => esL ? aliasDe(v) : v;
+  const sort = (x, y) => key(x).localeCompare(key(y), "es");
+  const res = empieza.sort(sort).concat(palabra.sort(sort)).slice(0, 30);
   if (!res.length) return;
   cerrarCombos();
   const lista = document.createElement("div"); lista.className = "lista-combo";
   res.forEach(v => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = v;
+    const b = crearOpcion(esL, v);
     b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); cerrarCombos(); autoAjustar(input); };
     lista.appendChild(b);
   });
   caja.after(lista);
 });
+
+/* ---------- alias de lugares y listas de 5 filas con scroll ---------- */
+asegurarAlias();
+if ($("lista-lugares")) pintarDatos();
+function limitar5(el){
+  const hijos = Array.from(el.children);
+  if (hijos.length <= 5) { el.style.maxHeight = ""; el.style.overflowY = ""; el.dataset.lim = hijos.length + "|ok"; return; }
+  const h = hijos.slice(0, 5).reduce((s, c) => s + c.getBoundingClientRect().height, 0);
+  if (h < 10) return;
+  el.style.maxHeight = Math.ceil(h) + "px"; el.style.overflowY = "auto"; el.style.webkitOverflowScrolling = "touch";
+  el.dataset.lim = hijos.length + "|" + Math.round(h);
+}
+setInterval(() => {
+  document.querySelectorAll(".lista-combo, #lista-clientes, #lista-lugares, #lista-mercancias, #lista-vehiculos, #lista-plantillas").forEach(el => {
+    if (!el.offsetParent) return;
+    const n = el.children.length;
+    if (!el.dataset.lim || !el.dataset.lim.startsWith(n + "|")) limitar5(el);
+  });
+}, 300);
