@@ -193,7 +193,7 @@ function nuevoEnvio(datos){
     <label>Mercancía</label><div class="combo"><input class="e-mercancia" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
       <div><label>Cantidad *</label><input class="e-bultos" inputmode="numeric" placeholder="5"></div>
-      <div><label>Son *</label><div class="tipo"><button type="button" class="tipo-op sel" data-t="Bultos">Bultos</button><button type="button" class="tipo-op" data-t="Palets">Palets</button></div></div>
+      <div><label>Son *</label><div class="tipo"><button type="button" class="tipo-op" data-t="Bultos">Bultos</button><button type="button" class="tipo-op sel" data-t="Palets">Palets</button></div></div>
     </div>
     <div class="fila">
       <div><label>Peso (kg) *</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
@@ -229,7 +229,7 @@ function leerEnvios(){
     mercancia: d.querySelector(".e-mercancia").value.trim(),
     peso: d.querySelector(".e-peso").value.trim(),
     bultos: d.querySelector(".e-bultos").value.trim(),
-    tipo: (d.querySelector(".tipo-op.sel") || {dataset:{t:"Bultos"}}).dataset.t,
+    tipo: (d.querySelector(".tipo-op.sel") || {dataset:{t:"Palets"}}).dataset.t,
     vol: d.querySelector(".e-vol").value.trim()
   }));
 }
@@ -880,7 +880,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v25 · 4 dic 09:10";
+const APP_VERSION = "v26 · 4 dic 09:15";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
