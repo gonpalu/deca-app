@@ -831,7 +831,13 @@ $("add-cliente").onclick = () => {
   $("add-cliente").textContent = "＋ Añadir cliente";
   guardar(); pintarDatos(); pintarSelects();
 };
-$("add-lugar").onclick = () => { const v=$("nuevo-lugar").value.trim(); if(v){db.lugares.push(v);$("nuevo-lugar").value="";guardar();pintarDatos();} };
+$("add-lugar").onclick = () => {
+  const v = ["nl-nombre","nl-dir","nl-pob"].map(id => $(id).value.trim()).filter(Boolean).join("\n");
+  if (!v) { alert("Escribe al menos el nombre o la dirección del lugar."); return; }
+  if (!db.lugares.includes(v)) db.lugares.push(v);
+  ["nl-nombre","nl-dir","nl-pob"].forEach(id => $(id).value = "");
+  guardar(); pintarDatos(); pintarSelects();
+};
 $("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); if(v){db.mercancias.push(v);$("nueva-mercancia").value="";guardar();pintarDatos();} };
 $("add-vehiculo").onclick = () => { const v=$("nuevo-vehiculo").value.trim().toUpperCase(); if(v && !db.vehiculos.includes(v)){db.vehiculos.push(v);} $("nuevo-vehiculo").value="";guardar();pintarDatos();pintarSelects(); };
 let editPlantillaIdx = null;
@@ -874,7 +880,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v22 · 4 dic 08:55";
+const APP_VERSION = "v23 · 4 dic 09:00";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
