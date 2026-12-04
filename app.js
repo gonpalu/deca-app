@@ -1012,7 +1012,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v38 · 4 dic 10:10";
+const APP_VERSION = "v39 · 4 dic 10:25";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1117,3 +1117,8 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 /* sin zoom por pellizco (iOS ignora user-scalable) */
 ["gesturestart","gesturechange","gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
+
+/* campos de texto que crecen con su contenido */
+function autoAjustar(t){ if (!t.offsetParent) return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 4) + "px"; }
+document.addEventListener("input", e => { if (e.target && e.target.tagName === "TEXTAREA" && e.target.id !== "registro-eventos") autoAjustar(e.target); });
+setInterval(() => { document.querySelectorAll("textarea").forEach(t => { if (t.id === "registro-eventos" || !t.offsetParent) return; const k = t.value + "|" + t.offsetWidth; if (t.dataset.k !== k) { t.dataset.k = k; autoAjustar(t); } }); }, 500);
