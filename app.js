@@ -1014,7 +1014,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v41 · 4 dic 11:00";
+const APP_VERSION = "v42 · 4 dic 11:20";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1181,4 +1181,42 @@ function claveSem(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]
   SEMILLA.mercancias.forEach(m => { if (!km.has(claveSem(m))) { db.mercancias.push(m); km.add(claveSem(m)); } });
   db.semilla = SEMILLA_V; guardar();
   try { logEvento("Datos añadidos de DeCAs antiguos: " + (db.clientes.length-antes[0]) + " clientes, " + (db.lugares.length-antes[1]) + " lugares, " + (db.mercancias.length-antes[2]) + " mercancías"); } catch(e){}
+})();
+
+/* ---------- rutas habituales sacadas de sus DeCAs antiguos (solo se AÑADEN las que falten; una vez) ---------- */
+const NAVE = "Gonpalu Transportes y Servicios SL, Calle Francisco Aritio, 156-158 Nave 22, 19004 Guadalajara (Guadalajara)";
+const BCN = "Bcn New Logistics SL, Avenida de Europa 5, 19290 Fontanar (Guadalajara)";
+const LEROY_GU = "Leroy Merlín SLU, Trafalgar sn. PI el Balconcillo, 19004 Guadalajara (Guadalajara)";
+const MOUGAR_TAR = "Mougar Soluciones, Francisco Calvo y Garrido, 19193 Taracena (Guadalajara)";
+const LEROY_TAR = "Leroy Merlin, Francisco Calvo y Garrido, 19193 Taracena (Guadalajara)";
+const CARREFOUR = "Centros comerciales Carrefour SA, Avenida construcción 2-4 Polígono Industrial Miralcampo, 19200 Azuqueca de Henares (Guadalajara)";
+const LOANER = "Loaner Healthcare Services SL, Avenida de Ajalvir 46 nave 9, 28806 Alcalá de Henares (Madrid)";
+const RUTAS_SEMILLA = [
+  { nombre: "Mougar Taracena → Leroy Guadalajara (Pellets)", cliente: "Leroy Merlin España SLU", origen: MOUGAR_TAR, destino: LEROY_GU, mercancia: "Pellets" },
+  { nombre: "Leroy Taracena → Leroy Guadalajara (Pellets)", cliente: "Leroy Merlin España SLU", origen: LEROY_TAR, destino: LEROY_GU, mercancia: "Pellets" },
+  { nombre: "Leroy Guadalajara → Mougar Taracena (Bazar)", cliente: "Leroy Merlin España SLU", origen: LEROY_GU, destino: MOUGAR_TAR, mercancia: "Bazar Construcción y Jardín (tienda)" },
+  { nombre: "Mougar Taracena → Leroy Guadalajara", cliente: "Mougar Soluciones SL", origen: MOUGAR_TAR, destino: LEROY_GU, mercancia: "" },
+  { nombre: "BCN → Carrefour Azuqueca", cliente: "Bcn New Logistics SL", origen: BCN, destino: CARREFOUR, mercancia: "Vinotecas" },
+  { nombre: "BCN → Nave Guadalajara (Impresoras)", cliente: "Bcn New Logistics SL", origen: BCN, destino: NAVE, mercancia: "Impresoras" },
+  { nombre: "BCN → Konica Minolta Getafe", cliente: "Bcn New Logistics SL", origen: BCN, destino: "Konica Minolta Taller, Calle Franklin, 28906 Getafe (Madrid)", mercancia: "Impresoras" },
+  { nombre: "Nave Guadalajara → BCN (Impresoras)", cliente: "Bcn New Logistics SL", origen: NAVE, destino: BCN, mercancia: "Impresoras" },
+  { nombre: "Nave Guadalajara → Carrefour Azuqueca", cliente: "Bcn New Logistics SL", origen: NAVE, destino: CARREFOUR, mercancia: "" },
+  { nombre: "CBL Coslada → Carrefour Azuqueca", cliente: "Bcn New Logistics SL", origen: "CBL Logistica, Av Fuentemar 22, 28820 Coslada (Madrid)", destino: CARREFOUR, mercancia: "Cosméticos Bazar" },
+  { nombre: "Loaner: Nave → Loaner Alcalá", cliente: "Loaner Healthcare Services SL", origen: NAVE, destino: LOANER, mercancia: "Material para cursos de medicina" },
+  { nombre: "Loaner: Nave → Johnson & Johnson", cliente: "Loaner Healthcare Services SL", origen: NAVE, destino: "Johnson & Johnson, Avenida Fuentenueva 12, 28703 San Sebastián de los Reyes (Madrid)", mercancia: "Material para cursos de medicina" }
+];
+(function aplicarRutasSemilla(){
+  if (db.semillaRutas) return;
+  const k = p => claveSem(p.cliente + "|" + p.origen + "|" + p.destino);
+  const ks = new Set(db.plantillas.map(k)), kn = new Set(db.plantillas.map(p => claveSem(p.nombre)));
+  let n = 0;
+  RUTAS_SEMILLA.forEach(r => {
+    if (ks.has(k(r)) || kn.has(claveSem(r.nombre))) return;
+    db.plantillas.push({ nombre: r.nombre, cliente: r.cliente, origen: r.origen, destino: r.destino, mercancia: r.mercancia, peso: "", bultos: "", vol: "" });
+    ks.add(k(r)); kn.add(claveSem(r.nombre)); n++;
+  });
+  const kl = new Set(db.lugares.map(claveSem));
+  [NAVE, BCN, LEROY_GU, MOUGAR_TAR, LEROY_TAR, CARREFOUR, LOANER].forEach(l => { if (!kl.has(claveSem(l))) { db.lugares.push(l); kl.add(claveSem(l)); } });
+  db.semillaRutas = 1; guardar();
+  try { logEvento("Rutas habituales añadidas de DeCAs antiguos: " + n); } catch(e){}
 })();
