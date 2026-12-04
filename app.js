@@ -1014,7 +1014,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v42 · 4 dic 11:20";
+const APP_VERSION = "v43 · 4 dic 11:40";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1220,3 +1220,34 @@ const RUTAS_SEMILLA = [
   db.semillaRutas = 1; guardar();
   try { logEvento("Rutas habituales añadidas de DeCAs antiguos: " + n); } catch(e){}
 })();
+
+/* ---------- sugerencias mientras escribe (compatible con iPhone) ---------- */
+function normSug(s){ return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+document.addEventListener("input", ev => {
+  const input = ev.target;
+  if (!input || !(input.tagName === "INPUT" || input.tagName === "TEXTAREA")) return;
+  const caja = input.closest(".combo"); if (!caja) return;
+  const btn = caja.querySelector(".btn-combo"); const cfg = btn && COMBOS[btn.dataset.combo];
+  if (!cfg) return;
+  const sig = caja.nextElementSibling; if (sig && sig.classList.contains("lista-combo")) sig.remove();
+  const q = normSug(input.value).trim(); if (!q) return;
+  const vals = cfg.valores();
+  const empieza = [], palabra = [];
+  vals.forEach(v => {
+    const n = normSug(v);
+    if (n === q) return;
+    if (n.startsWith(q)) empieza.push(v);
+    else if (n.split(/[^a-z0-9]+/).some(w => w && w.startsWith(q.split(/\s+/).pop()) && q.split(/\s+/).length === 1)) palabra.push(v);
+  });
+  const sort = (x, y) => x.localeCompare(y, "es");
+  const res = empieza.sort(sort).concat(palabra.sort(sort)).slice(0, 8);
+  if (!res.length) return;
+  cerrarCombos();
+  const lista = document.createElement("div"); lista.className = "lista-combo";
+  res.forEach(v => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = v;
+    b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); cerrarCombos(); autoAjustar(input); };
+    lista.appendChild(b);
+  });
+  caja.after(lista);
+});
