@@ -183,12 +183,9 @@ function nuevoEnvio(datos){
     <h3>Envío  <button class="borrar" title="Quitar envío">✕</button></h3>
     <label>Fecha</label><input type="date" class="e-fecha" value="${hoyISO()}">
     <label>Albarán</label><input class="e-albaran" inputmode="numeric" placeholder="14031226">
-    <label>Origen</label><textarea class="e-origen" rows="2" placeholder="Empresa, dirección, población"></textarea>
-    <select class="sel-o selector"></select>
-    <label>Destino</label><textarea class="e-destino" rows="2" placeholder="Empresa, dirección, población"></textarea>
-    <select class="sel-d selector"></select>
-    <label>Mercancía</label><input class="e-mercancia" placeholder="Cosméticos y bazar">
-    <select class="sel-m selector"></select>
+    <label class="con-sel">Origen <select class="sel-o sel-mini"></select></label><textarea class="e-origen" rows="2" placeholder="Empresa, dirección, población"></textarea>
+    <label class="con-sel">Destino <select class="sel-d sel-mini"></select></label><textarea class="e-destino" rows="2" placeholder="Empresa, dirección, población"></textarea>
+    <label>Mercancía</label><input class="e-mercancia" list="dl-merc" placeholder="Escribe o elige de la lista">
     <div class="fila">
       <div><label>Peso (kg)</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
       <div><label>Bultos</label><input class="e-bultos" placeholder="5 palets"></div>
@@ -225,61 +222,47 @@ function leerEnvios(){
 }
 
 /* ---------- desplegables de valores guardados ---------- */
-function rellenarSelect(el, items, etiqueta){
-  el.innerHTML = "";
-  const o0 = document.createElement("option");
-  o0.value = ""; o0.textContent = etiqueta;
-  el.appendChild(o0);
-  items.slice().sort((a,b) => a.txt.localeCompare(b.txt, "es")).forEach(it => {
-    const o = document.createElement("option");
-    o.value = String(it.idx);
-    o.textContent = it.txt.length > 48 ? it.txt.slice(0,47) + "…" : it.txt;
-    el.appendChild(o);
+function rellenarDatalist(id, valores){
+  const dl = $(id); if (!dl) return; dl.innerHTML = "";
+  valores.slice().sort((a, b) => a.localeCompare(b, "es")).forEach(v => {
+    const o = document.createElement("option"); o.value = v; dl.appendChild(o);
   });
-}
-function pintarSelClientes(){
-  const el = $("sel-clientes");
-  rellenarSelect(el, db.clientes.map((c,idx) => ({txt: c.nombre, idx})), "📇 Clientes guardados…");
-  el.onchange = () => {
-    if (el.value === "") return;
-    const c = db.clientes[+el.value];
-    $("c-nombre").value = c.nombre; $("c-nif").value = c.nif||""; $("c-dom").value = c.domicilio||"";
-    el.value = "";
-  };
 }
 function pintarSelPlantillas(){
   const el = $("sel-plantillas");
-  rellenarSelect(el, (db.plantillas||[]).map((p,idx) => ({txt: p.nombre, idx})), "🔁 Rutas habituales…");
-  el.onchange = () => {
-    if (el.value === "") return;
-    aplicarPlantilla(db.plantillas[+el.value]);
-    el.value = "";
-  };
+  el.innerHTML = "";
+  const p0 = document.createElement("option"); p0.value = ""; p0.textContent = "🔁 Rutas habituales…"; el.appendChild(p0);
+  db.plantillas.map((p, idx) => ({p, idx})).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre, "es")).forEach(({p, idx}) => {
+    const o = document.createElement("option"); o.value = idx; o.textContent = "🔁 " + p.nombre; el.appendChild(o);
+  });
+  el.onchange = () => { const p = db.plantillas[+el.value]; if (p) aplicarPlantilla(p); el.value = ""; };
 }
-function pintarSelVehiculos(){
-  const el = $("sel-vehiculos");
-  rellenarSelect(el, db.vehiculos.map((m,idx) => ({txt: m, idx})), "🚛 Matrículas guardadas…");
-  el.onchange = () => {
-    if (el.value === "") return;
-    $("vehiculo").value = db.vehiculos[+el.value];
-    el.value = "";
-  };
+function selectsEnvio(){
+  document.querySelectorAll(".envio").forEach(e => {
+    [[".sel-o", ".e-origen"], [".sel-d", ".e-destino"]].forEach(([selSel, campo]) => {
+      const el = e.querySelector(selSel); if (!el) return;
+      el.innerHTML = "";
+      const p0 = document.createElement("option"); p0.value = ""; p0.textContent = "📍 guardados…"; el.appendChild(p0);
+      db.lugares.map((l, idx) => ({l, idx})).sort((a, b) => a.l.localeCompare(b.l, "es")).forEach(({l, idx}) => {
+        const o = document.createElement("option"); o.value = idx; o.textContent = l.length > 28 ? l.slice(0, 28) + "…" : l; el.appendChild(o);
+      });
+      el.onchange = () => { const l = db.lugares[+el.value]; if (l) e.querySelector(campo).value = l; el.value = ""; };
+    });
+  });
 }
-function selectsEnvio(div){
-  const sel = (cls, items, etiqueta, target) => {
-    const el = div.querySelector(cls);
-    if (!el) return;
-    rellenarSelect(el, items.map((t,idx) => ({txt: t, idx})), etiqueta);
-    el.onchange = () => {
-      if (el.value === "") return;
-      div.querySelector(target).value = items[+el.value];
-      el.value = "";
-    };
-  };
-  sel(".sel-o", db.lugares, "📍 Lugares guardados…", ".e-origen");
-  sel(".sel-d", db.lugares, "📍 Lugares guardados…", ".e-destino");
-  sel(".sel-m", db.mercancias, "📦 Mercancías guardadas…", ".e-mercancia");
+function pintarSelects(){
+  rellenarDatalist("dl-clientes", db.clientes.map(c => c.nombre));
+  rellenarDatalist("dl-vehiculos", db.vehiculos);
+  rellenarDatalist("dl-merc", db.mercancias);
+  rellenarDatalist("dl-lugares", db.lugares);
+  pintarSelPlantillas();
+  selectsEnvio();
 }
+$("c-nombre").addEventListener("change", () => {
+  const v = $("c-nombre").value.trim().toLowerCase();
+  const c = db.clientes.find(x => x.nombre.toLowerCase() === v);
+  if (c) { $("c-nombre").value = c.nombre; $("c-nif").value = c.nif || ""; $("c-dom").value = c.domicilio || ""; }
+});
 function aplicarPlantilla(p){
   const c = db.clientes.find(x => x.nombre === p.cliente);
   if (c) { $("c-nombre").value=c.nombre; $("c-nif").value=c.nif||""; $("c-dom").value=c.domicilio||""; }
@@ -392,48 +375,29 @@ function construirPDF(datos, url, qrPng){
     if (y > 235) { doc.addPage(); y = 16; }
     doc.setFontSize(10); doc.setFont("helvetica","bold"); doc.setTextColor(0);
     doc.text("Envío " + (i+1) + " · " + fmtFecha(e.fecha), M, y); y += 5.5;
-    const carga = [
+    const wVal = ANCHO - etqW - 2;
+    const filaE = (etq, val) => {
+      if (!val) return;
+      if (y > 272) { doc.addPage(); y = 16; }
+      y += fila(etq, val, M, etqW + 2, wVal) + 1.2;
+    };
+    filaE("Origen", e.origen);
+    filaE("Destino", e.destino);
+    filaE("Mercancía", e.mercancia);
+    const ultima = [
+      e.albaran ? "Albarán: " + e.albaran : "",
       e.peso ? "Peso: " + e.peso + " kg" : "",
       e.bultos ? "Bultos: " + e.bultos : "",
       e.vol ? "Vol.: " + e.vol + " m³" : ""
-    ].filter(Boolean).join(" · ");
-    const filas = [
-      ["Origen", e.origen, "Destino", e.destino],
-      ["Mercancía", e.mercancia, "Albarán", e.albaran],
-      ["Carga", carga, "", ""]
-    ];
-    filas.forEach(r => {
-      if (!r[1] && !r[3]) return;
+    ].filter(Boolean).join("  ·  ");
+    if (ultima) {
       if (y > 272) { doc.addPage(); y = 16; }
-      doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
-      doc.text(r[0], M, y);
-      if (r[2]) doc.text(r[2], mid, y);
-      doc.setFont("helvetica","normal");
-      const w1 = r[2] ? wVal : ANCHO - etqW - 2;
-      const l1 = String(r[1] || "—").split("\n").flatMap(p => doc.splitTextToSize(p, w1));
-      doc.text(l1, M + etqW + 2, y);
-      let l2 = [""];
-      if (r[2]) {
-        l2 = String(r[3] || "—").split("\n").flatMap(p => doc.splitTextToSize(p, wVal));
-        doc.text(l2, mid + etqW + 2, y);
-      }
-      y += Math.max(l1.length, l2.length) * 4.2 + 1.4;
-    });
+      doc.setFontSize(9.5); doc.setFont("helvetica","normal");
+      const lns = doc.splitTextToSize(ultima, ANCHO);
+      doc.text(lns, M + etqW + 2, y);
+      y += lns.length * 4.2 + 1.2;
+    }
     y += 2.5;
-  });
-
-  // Observaciones
-  const obs = [];
-  if (datos.observT) obs.push("Del transportista: " + datos.observT);
-  if (datos.observC) obs.push("Del cargador: " + datos.observC);
-  if (datos.observ) obs.push(datos.observ); // formato antiguo
-  obs.push("Transportista efectivo: " + T.conductor + " " + T.dni);
-  seccion("OBSERVACIONES");
-  doc.setFontSize(9.5); doc.setFont("helvetica","normal");
-  obs.forEach(o => {
-    const lns = o.split("\n").flatMap(p => doc.splitTextToSize(p, ANCHO));
-    if (y + lns.length*4.2 > 282) { doc.addPage(); y = 16; }
-    doc.text(lns, M, y); y += lns.length*4.2 + 1;
   });
 
   // Firmas (opcional): lista [{titulo, nombre, png}]; admite el formato antiguo {origen,destino}
@@ -464,7 +428,18 @@ function construirPDF(datos, url, qrPng){
 }
 
 /* ---------- subida a GitHub ---------- */
-async function subirAGitHub(filename, base64){
+async function subirAGitHub(filename, base64, sobrescribir){
+  let sha = null;
+  if (sobrescribir) {
+    try {
+      const g = await fetch("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
+        headers: { "Authorization": "Bearer " + db.token, "Accept": "application/vnd.github+json" }
+      });
+      if (g.ok) { const j = await g.json(); sha = j.sha || null; }
+    } catch(e) {}
+  }
+  const cuerpo = { message: "DeCA " + filename, content: base64 };
+  if (sha) cuerpo.sha = sha;
   const resp = await fetch("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
     method: "PUT",
     headers: {
@@ -472,9 +447,9 @@ async function subirAGitHub(filename, base64){
       "Accept": "application/vnd.github+json",
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ message: "DeCA " + filename, content: base64 })
+    body: JSON.stringify(cuerpo)
   });
-  if (resp.status === 201) return { ok:true };
+  if (resp.status === 201 || resp.status === 200) return { ok:true };
   if (resp.status === 401) return { ok:false, error:"La clave de GitHub no es válida. Revísala en Ajustes." };
   if (resp.status === 403 || resp.status === 404)
     return { ok:false, error:"La clave no tiene permiso sobre el repositorio Deca (código " + resp.status + ")." };
@@ -504,9 +479,6 @@ $("btn-generar").onclick = async () => {
   const doc = construirPDF(datos, url, qrPng);
   const base64 = doc.output("datauristring").split(",")[1];
 
-  // guardar en el móvil
-  doc.save(filename);
-
   const entrada = { filename, url, fechaISO: hoyISO(), cliente: datos.cliente.nombre,
                     subido: false, datos };
   db.historial.unshift(entrada);
@@ -528,26 +500,30 @@ $("btn-generar").onclick = async () => {
   $("qr-url").textContent = url;
   $("qr-vista").classList.remove("oculto");
 
-  // subir
+  // subir ANTES de guardar en el móvil: en iPhone, descargar el PDF sale de la app
+  // y cortaría la subida si fuera después
   if (db.token) {
     estado("aviso","⏳ Subiendo el DeCA a tu GitHub…");
     try {
       const r = await subirAGitHub(filename, base64);
       if (r.ok) {
         entrada.subido = true;
-        estado("ok","✅ <strong>DeCA guardado y subido.</strong><br>" + url +
-          "<br><span style='font-size:14px'>La web tarda un minuto en actualizarse; el QR funciona en cuanto se actualiza.</span>");
+        estado("ok","✅ <strong>DeCA subido a la nube.</strong><br>" + url +
+          "<br><span style='font-size:14px'>La web tarda un minuto en actualizarse; el QR funciona en cuanto se actualiza. El PDF se descarga ahora en tu móvil.</span>");
       } else {
-        estado("error","📥 Guardado en el móvil, pero <strong>no se pudo subir</strong>: " + r.error +
-          "<br>Puedes reintentarlo desde Historial.");
+        estado("error","⚠️ <strong>No se pudo subir</strong>: " + r.error +
+          "<br>Reinténtalo desde 📂 Historial. El PDF se descarga ahora en tu móvil.");
       }
     } catch(e) {
-      estado("error","📥 Guardado en el móvil, pero <strong>sin conexión</strong> no se pudo subir. Reintenta desde Historial.");
+      estado("error","⚠️ <strong>Sin conexión</strong>: no se pudo subir. Reintenta desde 📂 Historial. El PDF se descarga ahora en tu móvil.");
     }
   } else {
-    estado("error","📥 DeCA guardado en el móvil, pero <strong>NO se ha subido a GitHub: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial.");
+    estado("error","📥 El DeCA se descarga en tu móvil, pero <strong>NO se sube a la nube: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial.");
   }
   guardar();
+  pintarHistorial();
+  // guardar en el móvil (al final: en iPhone abre el PDF fuera de la app)
+  doc.save(filename);
   pintarSelects();
   $("btn-compartir").classList.remove("oculto");
 };
@@ -589,9 +565,18 @@ function pintarHistorial(){
     if (h.firma) {
       const bFirmado = document.createElement("button"); bFirmado.className = "mini ok"; bFirmado.textContent = "📄✍️";
       bFirmado.title = "Comprobante firmado";
-      bFirmado.onclick = () => {
+      bFirmado.onclick = async () => {
         const d = Object.assign({}, h.datos, { firmas: [{ titulo:"ENTREGA", nombre:h.firma.nombre, png:h.firma.png }] });
-        construirPDF(d, h.url, qrDataURL(h.url, 5)).save(nombreFirmado(h.filename));
+        const docF = construirPDF(d, h.url, qrDataURL(h.url, 5));
+        if (db.token) {
+          bFirmado.textContent = "⏳";
+          try {
+            const r = await subirAGitHub(h.filename, docF.output("datauristring").split(",")[1], true);
+            if (r.ok) { h.subido = true; h.firmaSubida = true; guardar(); pintarHistorial(); }
+            else { bFirmado.textContent = "📄✍️"; alert(r.error); }
+          } catch(e) { bFirmado.textContent = "📄✍️"; alert("Sin conexión. Inténtalo de nuevo."); }
+        }
+        docF.save(nombreFirmado(h.filename));
       };
       acc.appendChild(bFirmado);
     }
@@ -658,7 +643,7 @@ function abrirFirma(i){
   ir("firmar");
 }
 $("btn-firmar-volver").onclick = () => ir("historial");
-$("btn-firmar").onclick = () => {
+$("btn-firmar").onclick = async () => {
   if (firmaIdx == null) return;
   const h = db.historial[firmaIdx];
   const nombre = $("f-nombre").value.trim();
@@ -668,9 +653,29 @@ $("btn-firmar").onclick = () => {
   h.firma = { nombre, png, fechaISO: hoyISO() };
   guardar();
   const d = Object.assign({}, h.datos, { firmas: [{ titulo:"ENTREGA", nombre, png }] });
-  construirPDF(d, h.url, qrDataURL(h.url, 5)).save(nombreFirmado(h.filename));
-  $("estado-firma").className = "estado estado-ok";
-  $("estado-firma").innerHTML = "✅ Comprobante firmado guardado en el móvil (" + nombreFirmado(h.filename) + ").<br>El DeCA original no se ha modificado.";
+  const docF = construirPDF(d, h.url, qrDataURL(h.url, 5));
+  let msg = "";
+  if (db.token) {
+    $("estado-firma").className = "estado estado-aviso";
+    $("estado-firma").textContent = "⏳ Subiendo el comprobante firmado a la nube…";
+    try {
+      const r = await subirAGitHub(h.filename, docF.output("datauristring").split(",")[1], true);
+      if (r.ok) {
+        h.subido = true; h.firmaSubida = true; guardar();
+        msg = "✅ <strong>Comprobante firmado subido a la nube.</strong><br>El QR del DeCA (" + h.filename + ") ahora enseña el comprobante con la firma de entrega. Tarda un minuto en actualizarse.";
+      } else {
+        msg = "⚠️ No se pudo subir el firmado: " + r.error + "<br>Reinténtalo con el botón 📄✍️ del Historial.";
+      }
+    } catch(e) {
+      msg = "⚠️ Sin conexión: no se pudo subir el firmado. Reinténtalo con el botón 📄✍️ del Historial.";
+    }
+  } else {
+    msg = "📥 Firmado guardado en el móvil, pero <strong>no subido: falta la llave</strong> en ⚙️ Ajustes.";
+  }
+  $("estado-firma").className = (h.firmaSubida ? "estado estado-ok" : "estado estado-error");
+  $("estado-firma").innerHTML = msg + "<br><span style='font-size:14px'>El PDF firmado se descarga ahora en tu móvil.</span>";
+  // descarga local al final (en iPhone abre el PDF fuera de la app)
+  docF.save(nombreFirmado(h.filename));
 };
 
 /* ---------- datos (entidades) ---------- */
