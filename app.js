@@ -441,8 +441,7 @@ function construirPDF(datos, url, qrPng){
       e.vol ? "Vol.: " + e.vol + " m³" : ""
     ].filter(Boolean).join("  ·  ");
     par("Origen", e.origen, "Mercancía", e.mercancia);
-    par("Destino", e.destino, "", linea1);
-    par("", "", "", linea2);
+    par("Destino", e.destino, "", [linea1, linea2].filter(Boolean).join("\n"));
     y += 2.5;
   });
 
@@ -875,7 +874,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v21 · 4 dic 08:50";
+const APP_VERSION = "v22 · 4 dic 08:55";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
