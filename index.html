@@ -47,7 +47,7 @@
   details.detalles-cliente{margin:0 0 10px;}
   details.detalles-cliente summary{cursor:pointer; color:var(--suave,#9aa); font-size:14px; padding:6px 0;}
   .combo{display:flex; gap:6px; align-items:stretch;}
-  .combo input{flex:1; min-width:0;}
+  .combo input, .combo textarea{flex:1; min-width:0;}
   .btn-combo{flex:0 0 auto; width:46px; border:0; border-radius:10px; background:var(--caja,#1c2733); color:var(--texto,#eee); font-size:16px;}
   .lista-combo{margin:4px 0 10px; border:1px solid #2a3a4a; border-radius:10px; overflow:hidden;}
   .lista-combo button{display:block; width:100%; text-align:left; padding:12px; background:#141d27; color:var(--texto,#eee); border:0; border-bottom:1px solid #22303e; font-size:15px;}
@@ -234,10 +234,10 @@
     <h2>Rutas habituales</h2>
     <div class="nota">Para los DeCAs recurrentes: un toque en la pantalla principal rellena cliente, origen, destino y mercancía de golpe.</div>
     <input id="p-nombre" placeholder="Nombre de la ruta (p. ej. Lanzadera BCN → Rhenus)">
-    <input id="p-cliente" placeholder="Cliente (nombre)">
-    <textarea id="p-origen" rows="2" placeholder="Origen (varias líneas si quieres)"></textarea>
-    <textarea id="p-destino" rows="2" placeholder="Destino (varias líneas si quieres)"></textarea>
-    <input id="p-mercancia" placeholder="Mercancía (opcional)">
+    <div class="combo"><input id="p-cliente" placeholder="Cliente (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div>
+    <div class="combo"><textarea id="p-origen" rows="2" placeholder="Origen (escribe o toca ▼)"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
+    <div class="combo"><textarea id="p-destino" rows="2" placeholder="Destino (escribe o toca ▼)"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
+    <div class="combo"><input id="p-mercancia" placeholder="Mercancía (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
       <div><input id="p-peso" inputmode="decimal" placeholder="Peso kg (opc.)"></div>
       <div><input id="p-bultos" placeholder="Bultos (opc.)"></div>
@@ -257,7 +257,7 @@
     <h2>Transportista (sale en el DeCA)</h2>
     <label>Empresa</label><input id="a-empresa">
     <label>NIF</label><input id="a-nif">
-    <label>Domicilio</label><input id="a-domicilio">
+    <label>Domicilio</label><textarea id="a-domicilio" rows="3" placeholder="Calle, número&#10;CP y población"></textarea>
     <label>Matrícula del vehículo</label><input id="a-matricula">
     <label>Conductor</label><input id="a-conductor">
     <label>DNI conductor</label><input id="a-dni">
@@ -274,9 +274,9 @@
   <button id="nav-datos"><span class="ico">📇</span>Datos</button>
   <button id="nav-ajustes"><span class="ico">⚙️</span>Ajustes</button>
 </nav>
-<script src="logo-data.js?v=8"></script>
-<script src="jspdf.umd.min.js?v=8"></script>
-<script src="qrcode.js?v=8"></script>
-<script src="app.js?v=12"></script>
+<script src="logo-data.js?v=9"></script>
+<script src="jspdf.umd.min.js?v=9"></script>
+<script src="qrcode.js?v=9"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
