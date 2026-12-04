@@ -1012,7 +1012,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v33 · 4 dic 09:50";
+const APP_VERSION = "v34 · 4 dic 09:30";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1082,3 +1082,34 @@ nuevoEnvio();
 cargarAjustes();
 actualizarBanner(); setTimeout(() => reintentarPendientes(false), 1500);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
+
+/* ---------- copia de seguridad ---------- */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+(function(){
+  const est = m => { $("backup-estado").textContent = m; };
+  $("btn-backup").onclick = async () => {
+    try {
+      const d = new Date(), p = n => String(n).padStart(2,"0");
+      const nombre = "copia-deca-" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".json";
+      const file = new File([JSON.stringify(db)], nombre, {type:"application/json"});
+      if (navigator.canShare && navigator.canShare({files:[file]})) {
+        await navigator.share({files:[file], title:"Copia DeCA"});
+        est("✅ Copia lista. Elige 'Guardar en Archivos'.");
+      } else {
+        const u = URL.createObjectURL(file), a = document.createElement("a"); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+        est("✅ Copia descargada.");
+      }
+      logEvento("Copia de seguridad guardada: " + nombre);
+    } catch(e){ est("⚠️ No se guardó la copia: " + (e && e.message || e)); }
+  };
+  $("file-restore").onchange = async ev => {
+    try {
+      const f = ev.target.files[0]; if (!f) return;
+      const d = JSON.parse(await f.text());
+      if (!d || !Array.isArray(d.historial)) throw new Error("no es una copia de DeCA");
+      if (!confirm("¿Restaurar la copia? Sustituye los datos actuales de este móvil.")) return;
+      localStorage.setItem(LS, JSON.stringify(d));
+      est("✅ Copia restaurada. Reiniciando…"); setTimeout(() => location.reload(), 800);
+    } catch(e){ est("⚠️ No se pudo restaurar: " + (e && e.message || e)); }
+  };
+})();
