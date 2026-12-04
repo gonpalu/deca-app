@@ -966,7 +966,7 @@ function pintarDatos(){
     $("nc-dom").value = c.domicilio || "";
     editClienteIdx = i;
     $("add-cliente").textContent = "💾 Guardar cambios";
-    window.scrollTo(0,0);
+    $("nc-nombre").scrollIntoView({ block:"nearest" });
   });
   pintarListaLugares();
   lista("lista-mercancias", db.mercancias, "mercancía");
@@ -980,7 +980,7 @@ function pintarDatos(){
     $("p-peso").value = p.peso || ""; $("p-bultos").value = p.bultos || ""; $("p-vol").value = p.vol || "";
     editPlantillaIdx = i;
     $("add-plantilla").textContent = "💾 Guardar cambios";
-    window.scrollTo(0,0);
+    $("p-nombre").scrollIntoView({ block:"nearest" });
   });
 }
 let editClienteIdx = null;
@@ -1049,7 +1049,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v46 · 4 dic 12:30";
+const APP_VERSION = "v47 · 4 dic 12:45";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
