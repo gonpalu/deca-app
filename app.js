@@ -280,6 +280,17 @@ function selectsEnvio(div){
   sel(".sel-d", db.lugares, "📍 Lugares guardados…", ".e-destino");
   sel(".sel-m", db.mercancias, "📦 Mercancías guardadas…", ".e-mercancia");
 }
+function aplicarPlantilla(p){
+  const c = db.clientes.find(x => x.nombre === p.cliente);
+  if (c) { $("c-nombre").value=c.nombre; $("c-nif").value=c.nif||""; $("c-dom").value=c.domicilio||""; }
+  else if (p.cliente) $("c-nombre").value = p.cliente;
+  let e = document.querySelector(".envio");
+  if (!e) { nuevoEnvio(); e = document.querySelector(".envio"); }
+  const set = (sel, v) => { if (v) e.querySelector(sel).value = v; };
+  set(".e-origen", p.origen); set(".e-destino", p.destino); set(".e-mercancia", p.mercancia);
+  set(".e-peso", p.peso); set(".e-bultos", p.bultos); set(".e-vol", p.vol);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
 function pintarSelects(){
   pintarSelClientes(); pintarSelPlantillas(); pintarSelVehiculos();
   document.querySelectorAll("#envios .envio").forEach(selectsEnvio);
