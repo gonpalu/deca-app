@@ -910,12 +910,15 @@ $("btn-firmar").onclick = async () => {
 };
 
 /* ---------- datos (entidades) ---------- */
-let modoGestion = false;
-$("btn-gestionar").onclick = () => {
-  modoGestion = !modoGestion;
-  $("btn-gestionar").textContent = modoGestion ? "✔️ Terminar de gestionar" : "✏️ Gestionar (borrar elementos)";
-  pintarDatos();
-};
+const gest = {};
+["lista-clientes","lista-lugares","lista-mercancias","lista-vehiculos","lista-plantillas"].forEach(k => {
+  const b = $("gest-" + k); if (!b) return;
+  b.onclick = () => {
+    gest[k] = !gest[k];
+    b.textContent = gest[k] ? "✔️ Terminar de gestionar" : "✏️ Gestionar (borrar)";
+    pintarDatos();
+  };
+});
 function pintarListaLugares(){
   const box = $("lista-lugares"); box.innerHTML = "";
   db.lugares.map((l, i) => ({l, i})).sort((x, y) => aliasDe(x.l).localeCompare(aliasDe(y.l), "es")).forEach(({l, i}) => {
@@ -924,7 +927,7 @@ function pintarListaLugares(){
     const s1 = document.createElement("div"); s1.textContent = aliasDe(l); s1.style.fontWeight = "700";
     const s2 = document.createElement("div"); s2.textContent = String(l).replace(/\n/g, ", "); s2.style.cssText = "font-size:13px;color:#9aa7b5";
     txt.appendChild(s1); txt.appendChild(s2); d.appendChild(txt);
-    if (modoGestion) {
+    if (gest["lista-lugares"]) {
       const inp = document.createElement("input"); inp.value = aliasDe(l); inp.placeholder = "Alias"; inp.style.cssText = "width:42%;font-size:16px;padding:8px;margin-left:6px";
       inp.onchange = () => { const v = inp.value.trim() || aliasAuto(l); db.alias[l] = v; guardar(); pintarDatos(); };
       d.appendChild(inp);
@@ -944,7 +947,7 @@ function pintarDatos(){
       const txt = document.createElement("div"); txt.className = "txt";
       txt.textContent = typeof t === "string" ? t : (t.nombre + (t.nif ? " · " + t.nif : ""));
       d.appendChild(txt);
-      if (modoGestion) {
+      if (gest[id]) {
         if (onEdit) {
           const be = document.createElement("button"); be.className = "mini"; be.textContent = "✏️";
           be.title = "Editar";
@@ -1000,6 +1003,11 @@ $("add-cliente").onclick = () => {
   $("add-cliente").textContent = "＋ Añadir cliente";
   guardar(); pintarDatos(); pintarSelects();
 };
+$("cancel-cliente").onclick = () => {
+  $("nc-nombre").value = ""; $("nc-nif").value = ""; $("nc-dom").value = "";
+  editClienteIdx = null; $("add-cliente").textContent = "＋ Añadir cliente";
+};
+$("cancel-lugar").onclick = () => { ["nl-alias","nl-nombre","nl-dir","nl-pob"].forEach(id => $(id).value = ""); };
 $("add-lugar").onclick = () => {
   const v = ["nl-nombre","nl-dir","nl-pob"].map(id => $(id).value.trim()).filter(Boolean).join("\n");
   if (!v) { alert("Escribe al menos el nombre o la dirección del lugar."); return; }
@@ -1011,6 +1019,10 @@ $("add-lugar").onclick = () => {
 $("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); if(v){db.mercancias.push(v);$("nueva-mercancia").value="";guardar();pintarDatos();} };
 $("add-vehiculo").onclick = () => { const v=$("nuevo-vehiculo").value.trim().toUpperCase(); if(v && !db.vehiculos.includes(v)){db.vehiculos.push(v);} $("nuevo-vehiculo").value="";guardar();pintarDatos();pintarSelects(); };
 let editPlantillaIdx = null;
+$("cancel-plantilla").onclick = () => {
+  ["p-nombre","p-cliente","p-origen","p-destino","p-mercancia","p-peso","p-bultos","p-vol"].forEach(id => $(id).value = "");
+  editPlantillaIdx = null; $("add-plantilla").textContent = "＋ Añadir ruta";
+};
 $("add-plantilla").onclick = () => {
   const l1 = t => (t||"").split("\n")[0].trim();
   const nombre = $("p-nombre").value.trim() || (l1($("p-origen").value) + (l1($("p-destino").value) ? " → " + l1($("p-destino").value) : "")).trim();
@@ -1050,7 +1062,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v51 · 4 dic 13:35";
+const APP_VERSION = "v52 · 4 dic 13:50";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
