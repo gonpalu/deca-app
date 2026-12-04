@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <style>
   :root{
-    --azul:#1a3a5c; --azul2:#3d7ab3; --naranja:#2fc4b2; --fondo:#13171c;
+    --azul:#1a3a5c; --azul2:#3d7ab3; --naranja:#2fc4b2; --btn:#2c5a57; --fondo:#13171c;
     --tarjeta:#1e252d; --borde:#37424e; --texto:#ece7dd; --suave:#9aa5b0;
     --campo:#222b34; --verde:#35b36b;
   }
@@ -65,7 +65,7 @@
   .fila{display:flex; gap:10px;}
   .tipo{display:flex; gap:6px;}
   .tipo-op{flex:1; padding:14px 6px; border-radius:10px; border:2px solid #2a3a4a; background:#141d27; color:var(--texto,#eee); font-size:17px; font-weight:700;}
-  .tipo-op.sel{background:var(--naranja); color:#05211d; border-color:var(--naranja);}
+  .tipo-op.sel{background:var(--btn); color:#e6f4f2; border-color:var(--btn);}
   .fila>div{flex:1;}
   .tarjeta{
     background:var(--tarjeta); border:1px solid #2a333d; border-radius:16px;
@@ -76,7 +76,7 @@
     display:block; width:100%; border:none; border-radius:16px; padding:18px;
     font-size:22px; font-weight:700; margin-top:16px; cursor:pointer;
   }
-  .boton-principal{background:var(--naranja); color:#05211d;}
+  .boton-principal{background:var(--btn); color:#e6f4f2;}
   .boton-secundario{background:var(--azul2); color:#fff;}
   .boton-suave{background:#2c3640; color:var(--texto); font-weight:600;}
   .boton-mini{padding:10px; font-size:17px; margin-top:8px;}
@@ -87,7 +87,7 @@
     max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
   .chip:active{background:var(--azul2); color:#fff;}
-  .chip-plantilla{border-color:var(--naranja); color:#bff3ec;}
+  .chip-plantilla{border-color:var(--btn); color:#bff3ec;}
   nav{
     position:fixed; bottom:0; left:0; right:0; display:flex; z-index:10;
     background:#1b2129; border-top:1px solid #2c3540;
@@ -107,7 +107,7 @@
     border-radius:14px; padding:12px 14px; margin-top:16px; font-size:17px; line-height:1.45;
   }
   .estado-ok{background:#12351f; border:2px solid var(--verde); color:#b8f0cf;}
-  .estado-aviso{background:#15332f; border:2px solid var(--naranja); color:#bff3ec;}
+  .estado-aviso{background:#15332f; border:2px solid var(--btn); color:#bff3ec;}
   .estado-error{background:#3d1d1d; border:2px solid #c05555; color:#f3b8b8;}
   h2{margin:20px 0 4px; font-size:21px; color:#8fb8dd;}
   h3{margin:14px 0 4px; font-size:18px; color:#8fb8dd;}
@@ -153,7 +153,7 @@
 
   <!-- NUEVO DECA -->
   <section id="vista-nuevo">
-    <div id="banner-mod" class="oculto" style="background:#15332f;border:3px solid var(--naranja);color:#bff3ec;padding:12px;border-radius:12px;margin-bottom:10px;font-weight:700"><div id="banner-mod-txt" style="margin-bottom:8px"></div><label style="color:#bff3ec;display:block;margin-bottom:4px">Motivo de la modificación * (obligatorio)</label><textarea id="mod-motivo" rows="2" placeholder="Ej.: el peso real es 1250 kg" style="width:100%;margin-bottom:8px;font-weight:400"></textarea><button type="button" class="boton boton-suave boton-mini" id="btn-cancelar-mod">✖ Cancelar modificación</button></div>
+    <div id="banner-mod" class="oculto" style="background:#15332f;border:3px solid var(--btn);color:#bff3ec;padding:12px;border-radius:12px;margin-bottom:10px;font-weight:700"><div id="banner-mod-txt" style="margin-bottom:8px"></div><label style="color:#bff3ec;display:block;margin-bottom:4px">Motivo de la modificación * (obligatorio)</label><textarea id="mod-motivo" rows="2" placeholder="Ej.: el peso real es 1250 kg" style="width:100%;margin-bottom:8px;font-weight:400"></textarea><button type="button" class="boton boton-suave boton-mini" id="btn-cancelar-mod">✖ Cancelar modificación</button></div>
     <div class="combo-rutas"><button type="button" class="btn-combo btn-rutas" data-combo="rutas">🔁 Rutas habituales ▼</button></div>
     <h2>Cargador contractual</h2>
     <div class="fila">
@@ -280,18 +280,14 @@
     <label>Teléfono conductor</label><input id="a-telefono">
     <button class="boton boton-principal" id="btn-guardar">💾 Guardar ajustes</button>
     <div class="nota" id="guardado-ok"></div>
-    <h2>Registro de eventos</h2>
-    <textarea id="registro-eventos" rows="8" readonly style="font-size:13px"></textarea>
-    <button class="boton boton-suave boton-mini" id="btn-borrar-registro">🗑 Borrar registro</button>
     <h3 style="margin-top:18px">Copia de seguridad</h3>
     <p style="font-size:14px">Guarda una copia de todos tus datos (historial, clientes, lugares, llave) en Archivos. Si algún día se borra la app, la restauras aquí.</p>
-    <button class="boton boton-principal" id="btn-backup">💾 Guardar copia de seguridad</button>
-    <label class="boton" id="lbl-restore" style="display:block;text-align:center;margin-top:10px">📥 Restaurar copia<input type="file" id="file-restore" style="display:none"></label>
+    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="btn-backup" style="flex:1;margin-top:8px">💾 Guardar copia</button>
+    <label class="boton boton-suave boton-mini" id="lbl-restore" style="flex:1;text-align:center;margin-top:8px">📥 Restaurar copia<input type="file" id="file-restore" style="display:none"></label></div>
     <div id="backup-estado" style="margin-top:8px;font-size:14px"></div>
-    <button class="boton boton-principal" id="btn-actualizar" style="margin-top:18px">🔄 Actualizar app</button>
-    <div class="nota" id="version-app" style="margin-top:18px; text-align:center; opacity:.6"></div>
   </section>
 
+<div class="nota" id="version-app" style="margin:28px 0 90px; text-align:center; opacity:.6"></div>
 </main>
 <nav>
   <button id="nav-nuevo" class="activo"><span class="ico">🚛</span>DeCA</button>
@@ -303,6 +299,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=49"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>
