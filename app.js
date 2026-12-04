@@ -845,7 +845,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v19 · 4 dic 08:50";
+const APP_VERSION = "v20 · 4 dic 08:35";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -895,10 +895,23 @@ window.addEventListener("online", () => reintentarPendientes(false));
 document.addEventListener("visibilitychange", () => { if (!document.hidden) reintentarPendientes(false); });
 setInterval(() => { if (listaPendientes().length) reintentarPendientes(false); }, 15000);
 
+/* ---------- forzar actualización ---------- */
+$("btn-actualizar").onclick = async () => {
+  $("btn-actualizar").textContent = "⏳ Actualizando…";
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+  } catch(e) {}
+  location.replace(location.pathname + "?r=" + Date.now());
+};
+
 /* ---------- inicio ---------- */
 pintarSelects();
 $("vehiculo").value = db.transportista.matricula || "";
 nuevoEnvio();
 cargarAjustes();
 actualizarBanner(); setTimeout(() => reintentarPendientes(false), 1500);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
