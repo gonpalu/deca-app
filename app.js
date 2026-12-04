@@ -90,6 +90,11 @@ $("btn-limpiar").onclick = () => {
 /* ---------- helpers ---------- */
 function hoyISO(){ const d=new Date(); const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
 function fmtFecha(iso){ const p=iso.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; }
+function fmtFechaHora(iso){
+  const d = new Date(iso);
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getDate()) + "/" + p(d.getMonth()+1) + "/" + d.getFullYear() + " a las " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
 function ddmmyy(iso){ const p=iso.split("-"); return p[2]+p[1]+p[0].slice(2); }
 function slugCliente(n){
   const t = (n||"").normalize("NFD").replace(/[̀-ͯ]/g,"")
@@ -311,7 +316,17 @@ function construirPDF(datos, url, qrPng){
   y += 5;
   doc.setFontSize(8.5); doc.setFont("helvetica","normal"); doc.setTextColor(90);
   doc.text("Resolución de 5 de junio de 2026 · Orden FOM/2861/2012, art. 6", M, y);
-  y += 9;
+  y += 5;
+  const firmasDoc = Array.isArray(datos.firmas) ? datos.firmas : [];
+  if (firmasDoc.length) {
+    const cuando = firmasDoc[0].fechaHora ? fmtFechaHora(firmasDoc[0].fechaHora) : "";
+    doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(180, 40, 40);
+    doc.text("DOCUMENTO MODIFICADO: firma de entrega añadida" + (cuando ? " el " + cuando : "") + ".", M, y);
+    y += 4;
+    doc.setFont("helvetica","normal"); doc.setTextColor(90);
+    doc.text("Mismo documento y mismo QR que el DeCA original; esta copia ya está firmada.", M, y);
+  }
+  y += 5;
 
   function seccion(t){
     if (y > 268) { doc.addPage(); y = 16; }
@@ -506,7 +521,7 @@ $("btn-generar").onclick = async () => {
       if (r.ok) {
         entrada.subido = true;
         estado("ok","✅ <strong>DeCA subido a la nube.</strong><br>" + url +
-          "<br><span style='font-size:14px'>La web tarda un minuto en actualizarse; el QR funciona en cuanto se actualiza. El PDF se descarga ahora en tu móvil.</span>");
+          "<br><span style='font-size:14px'>La web puede tardar hasta 10 minutos en actualizarse; el QR funciona en cuanto se actualiza. El PDF se descarga ahora en tu móvil.</span>");
       } else {
         estado("error","⚠️ <strong>No se pudo subir</strong>: " + r.error +
           "<br>Reinténtalo desde 📂 Historial. El PDF se descarga ahora en tu móvil.");
@@ -563,7 +578,7 @@ function pintarHistorial(){
       const bFirmado = document.createElement("button"); bFirmado.className = "mini ok"; bFirmado.textContent = "📄✍️";
       bFirmado.title = "Comprobante firmado";
       bFirmado.onclick = async () => {
-        const d = Object.assign({}, h.datos, { firmas: [{ titulo:"ENTREGA", nombre:h.firma.nombre, png:h.firma.png }] });
+        const d = Object.assign({}, h.datos, { firmas: [{ titulo:"ENTREGA", nombre:h.firma.nombre, png:h.firma.png, fechaHora:h.firma.fechaHora }] });
         const docF = construirPDF(d, h.url, qrDataURL(h.url, 5));
         if (db.token) {
           bFirmado.textContent = "⏳";
@@ -647,9 +662,9 @@ $("btn-firmar").onclick = async () => {
   const png = pizarraEntrega.png();
   if (!nombre) { $("estado-firma").className = "estado estado-aviso"; $("estado-firma").textContent = "Falta el nombre de quien firma."; return; }
   if (!png) { $("estado-firma").className = "estado estado-aviso"; $("estado-firma").textContent = "Falta la firma en el recuadro blanco."; return; }
-  h.firma = { nombre, png, fechaISO: hoyISO() };
+  h.firma = { nombre, png, fechaISO: hoyISO(), fechaHora: new Date().toISOString() };
   guardar();
-  const d = Object.assign({}, h.datos, { firmas: [{ titulo:"ENTREGA", nombre, png }] });
+  const d = Object.assign({}, h.datos, { firmas: [{ titulo:"ENTREGA", nombre, png, fechaHora: h.firma.fechaHora }] });
   const docF = construirPDF(d, h.url, qrDataURL(h.url, 5));
   let msg = "";
   if (db.token) {
@@ -659,7 +674,7 @@ $("btn-firmar").onclick = async () => {
       const r = await subirAGitHub(h.filename, docF.output("datauristring").split(",")[1], true);
       if (r.ok) {
         h.subido = true; h.firmaSubida = true; guardar();
-        msg = "✅ <strong>Comprobante firmado subido a la nube.</strong><br>El QR del DeCA (" + h.filename + ") ahora enseña el comprobante con la firma de entrega. Tarda un minuto en actualizarse.";
+        msg = "✅ <strong>Comprobante firmado subido a la nube.</strong><br>El QR del DeCA (" + h.filename + ") enseñará el comprobante con la firma de entrega. OJO: puede tardar hasta 10 minutos; si lo abres antes verás el de antes.";
       } else {
         msg = "⚠️ No se pudo subir el firmado: " + r.error + "<br>Reinténtalo con el botón 📄✍️ del Historial.";
       }
@@ -788,6 +803,14 @@ $("btn-guardar").onclick = () => {
   $("guardado-ok").textContent = "✅ Guardado en este móvil.";
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
+
+/* ---------- actualización automática de la app ---------- */
+if ("serviceWorker" in navigator) {
+  let recargando = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (recargando) return; recargando = true; location.reload();
+  });
+}
 
 /* ---------- inicio ---------- */
 pintarSelects();
