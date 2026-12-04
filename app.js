@@ -1062,7 +1062,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v55 · 4 dic 11:17";
+const APP_VERSION = "v56 · 4 dic 16:27";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
@@ -1141,7 +1141,9 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     try {
       const d = new Date(), p = n => String(n).padStart(2,"0");
       const nombre = "copia-deca-" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".json";
-      const file = new File([JSON.stringify(db)], nombre, {type:"application/json"});
+      const copia = Object.assign({}, db); copia.token = "";
+      Object.keys(copia).forEach(k => { if (/token|clave|password|secret|llave/i.test(k)) delete copia[k]; });
+      const file = new File([JSON.stringify(copia)], nombre, {type:"application/json"});
       if (navigator.canShare && navigator.canShare({files:[file]})) {
         await navigator.share({files:[file], title:"Copia DeCA"});
         est("✅ Copia lista. Elige 'Guardar en Archivos'.");
@@ -1158,8 +1160,13 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
       const d = JSON.parse(await f.text());
       if (!d || !Array.isArray(d.historial)) throw new Error("no es una copia de DeCA");
       if (!confirm("¿Restaurar la copia? Sustituye los datos actuales de este móvil.")) return;
+      // la llave de GitHub nunca viene de la copia: se conserva la que ya hay en este móvil
+      let tokenActual = "";
+      try { tokenActual = (JSON.parse(localStorage.getItem(LS) || "{}").token) || ""; } catch(e) {}
+      Object.keys(d).forEach(k => { if (/token|clave|password|secret|llave/i.test(k)) delete d[k]; });
+      d.token = tokenActual;
       localStorage.setItem(LS, JSON.stringify(d));
-      est("✅ Copia restaurada. Reiniciando…"); setTimeout(() => location.reload(), 800);
+      est(tokenActual ? "✅ Copia restaurada. Reiniciando…" : "✅ Copia restaurada. Vuelve a poner la llave de GitHub en ⚙️ Ajustes. Reiniciando…"); setTimeout(() => location.reload(), tokenActual ? 800 : 4000);
     } catch(e){ est("⚠️ No se pudo restaurar: " + (e && e.message || e)); }
   };
 })();
