@@ -190,7 +190,7 @@ function nuevoEnvio(datos){
     <label>Albarán</label><input class="e-albaran" placeholder="14031226 o ALB-123">
     <label class="con-sel">Origen <select class="sel-o sel-mini"></select></label><textarea class="e-origen" rows="2" placeholder="Empresa, dirección, población"></textarea>
     <label class="con-sel">Destino <select class="sel-d sel-mini"></select></label><textarea class="e-destino" rows="2" placeholder="Empresa, dirección, población"></textarea>
-    <label>Mercancía</label><input class="e-mercancia" list="dl-merc" placeholder="Escribe o elige de la lista">
+    <label>Mercancía</label><div class="combo"><input class="e-mercancia" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
       <div><label>Peso (kg)</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
       <div><label>Bultos</label><input class="e-bultos" placeholder="5 palets"></div>
@@ -227,12 +227,39 @@ function leerEnvios(){
 }
 
 /* ---------- desplegables de valores guardados ---------- */
-function rellenarDatalist(id, valores){
-  const dl = $(id); if (!dl) return; dl.innerHTML = "";
-  valores.slice().sort((a, b) => a.localeCompare(b, "es")).forEach(v => {
-    const o = document.createElement("option"); o.value = v; dl.appendChild(o);
+/* combos: campo de texto + botón ▼ con lista de guardados (compatible con iPhone) */
+const COMBOS = {
+  clientes:   { input: () => $("c-nombre"), valores: () => db.clientes.map(c => c.nombre),
+                alElegir: v => { const c = db.clientes.find(x => x.nombre === v);
+                                 if (c) { $("c-nif").value = c.nif || ""; $("c-dom").value = c.domicilio || ""; } } },
+  vehiculos:  { input: () => $("vehiculo"), valores: () => db.vehiculos },
+  mercancias: { input: btn => btn.parentElement.querySelector("input"), valores: () => db.mercancias }
+};
+function cerrarCombos(){ document.querySelectorAll(".lista-combo").forEach(l => l.remove()); }
+function abrirCombo(btn){
+  const cfg = COMBOS[btn.dataset.combo]; if (!cfg) return;
+  const input = typeof cfg.input === "function" && cfg.input.length ? cfg.input(btn) : cfg.input();
+  if (!input) return;
+  const abierta = btn.parentElement.parentElement.querySelector(".lista-combo");
+  cerrarCombos();
+  if (abierta) return; // estaba abierta: solo cerrar
+  const lista = document.createElement("div"); lista.className = "lista-combo";
+  const vals = cfg.valores().slice().sort((a, b) => a.localeCompare(b, "es"));
+  if (!vals.length) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "(todavía no hay nada guardado)"; b.disabled = true; lista.appendChild(b);
+  }
+  vals.forEach(v => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = v;
+    b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); if (cfg.alElegir) cfg.alElegir(v); cerrarCombos(); };
+    lista.appendChild(b);
   });
+  btn.parentElement.parentElement.appendChild(lista);
 }
+document.addEventListener("click", ev => {
+  const btn = ev.target.closest(".btn-combo");
+  if (btn) { abrirCombo(btn); return; }
+  if (!ev.target.closest(".lista-combo")) cerrarCombos();
+});
 function pintarSelPlantillas(){
   const el = $("sel-plantillas");
   el.innerHTML = "";
@@ -256,10 +283,7 @@ function selectsEnvio(){
   });
 }
 function pintarSelects(){
-  rellenarDatalist("dl-clientes", db.clientes.map(c => c.nombre));
-  rellenarDatalist("dl-vehiculos", db.vehiculos);
-  rellenarDatalist("dl-merc", db.mercancias);
-  rellenarDatalist("dl-lugares", db.lugares);
+  cerrarCombos();
   pintarSelPlantillas();
   selectsEnvio();
 }
@@ -803,6 +827,10 @@ $("btn-guardar").onclick = () => {
   $("guardado-ok").textContent = "✅ Guardado en este móvil.";
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
+
+const APP_VERSION = "v12 · 4 dic 02:05";
+document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
+const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
 /* ---------- actualización automática de la app ---------- */
 if ("serviceWorker" in navigator) {
