@@ -557,6 +557,10 @@ $("btn-generar").onclick = async () => {
   }
   guardar();
   pintarHistorial();
+  // limpiar el formulario para el siguiente DeCA (se conserva el aviso, el QR y Compartir)
+  ["c-nombre","c-nif","c-dom","observ-t","observ-c"].forEach(id => $(id).value = "");
+  $("vehiculo").value = db.transportista.matricula || "";
+  $("envios").innerHTML = ""; nuevoEnvio();
   // guardar en el móvil (al final: en iPhone abre el PDF fuera de la app)
   doc.save(filename);
   pintarSelects();
@@ -828,7 +832,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v15 · 4 dic 08:15";
+const APP_VERSION = "v16 · 4 dic 08:25";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
