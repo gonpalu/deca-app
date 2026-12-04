@@ -37,7 +37,7 @@ const DEF = {
 };
 
 let db = cargar();
-["clientes","lugares","mercancias","vehiculos","plantillas","historial"].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
+["clientes","lugares","mercancias","vehiculos","plantillas","historial","eventos"].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
 function cargar(){
   try {
     const d = JSON.parse(localStorage.getItem(LS));
@@ -71,6 +71,7 @@ function ir(v){
   });
   if (v==="historial") pintarHistorial();
   if (v==="datos") pintarDatos();
+  if (v==="ajustes") pintarRegistro();
   window.scrollTo(0,0);
 }
 vistas.forEach(x => { const n = $("nav-"+x); if (n) n.onclick = () => ir(x); });
@@ -84,8 +85,6 @@ $("btn-limpiar").onclick = () => {
   $("envios").innerHTML = "";
   nuevoEnvio();
   $("estado").className = ""; $("estado").textContent = "";
-  $("qr-vista").classList.add("oculto");
-  $("btn-compartir").classList.add("oculto");
   window.scrollTo(0,0);
 };
 
@@ -333,6 +332,17 @@ const URL_BASE = "https://gonpalu.github.io/Deca/";
 function construirPDF(datos, url, qrPng){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit:"mm", format:"a4" });
+  try {
+    const modsMeta = Array.isArray(datos.modificaciones) ? datos.modificaciones : [];
+    const ultMod = modsMeta.length ? modsMeta[modsMeta.length-1].fechaHora : "";
+    if (datos.creadoISO) doc.setCreationDate(new Date(datos.creadoISO));
+    doc.setProperties({
+      title: "DeCA " + url.split("/").pop(),
+      subject: "DeCA. Creado: " + (datos.creadoISO || "") + (ultMod ? ". Última modificación: " + ultMod + " (" + modsMeta.length + " modificación/es)" : ""),
+      keywords: "creado=" + (datos.creadoISO || "") + (ultMod ? "; modificado=" + ultMod : ""),
+      creator: "Gonpalu DeCA"
+    });
+  } catch(e) {}
   const T = db.transportista;
   const M = 14, ANCHO = 210 - M*2;
   let y = 10;
@@ -360,9 +370,16 @@ function construirPDF(datos, url, qrPng){
   const firmasDoc = Array.isArray(datos.firmas) ? datos.firmas : [];
   const mods = Array.isArray(datos.modificaciones) ? datos.modificaciones : [];
   mods.forEach(m => {
-    doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(180, 40, 40);
-    const ls = doc.splitTextToSize("DOCUMENTO MODIFICADO el " + fmtFechaHora(m.fechaHora) + ". Datos modificados: " + m.cambios.join("; ") + ".", ANCHO);
-    doc.text(ls, M, y); y += ls.length * 4 + 1;
+    doc.setTextColor(180, 40, 40);
+    doc.setFontSize(9); doc.setFont("helvetica","bold");
+    const ls = doc.splitTextToSize("DOCUMENTO MODIFICADO el " + fmtFechaHora(m.fechaHora) + ". Motivo: " + (m.motivo || "—"), ANCHO);
+    doc.text(ls, M, y); y += ls.length * 4;
+    doc.setFontSize(8.5); doc.setFont("helvetica","normal");
+    (m.cambios || []).forEach(c => {
+      const t = typeof c === "string" ? c : "· " + c.c + " — valor anterior (SIN VALIDEZ): " + c.a + "  |  valor nuevo: " + c.n;
+      const l2 = doc.splitTextToSize(t, ANCHO); doc.text(l2, M, y); y += l2.length * 3.8;
+    });
+    y += 1.5;
   });
   if (firmasDoc.length) {
     const cuando = firmasDoc[0].fechaHora ? fmtFechaHora(firmasDoc[0].fechaHora) : "";
@@ -527,12 +544,44 @@ async function subirAGitHub(filename, base64, sobrescribir){
   return { ok:false, error: msg };
 }
 
+/* ---------- registro de eventos y aviso emergente ---------- */
+function logEvento(txt){
+  if (!Array.isArray(db.eventos)) db.eventos = [];
+  db.eventos.unshift({ ts: new Date().toISOString(), txt });
+  if (db.eventos.length > 300) db.eventos.length = 300;
+  try { guardar(); } catch(e) {}
+  pintarRegistro();
+}
+function pintarRegistro(){
+  const t = $("registro-eventos"); if (!t) return;
+  t.value = (db.eventos || []).map(e => fmtFechaHora(e.ts).replace(" a las ", " ") + "  " + e.txt).join("\n");
+}
+let avisoPend = null, avisoTimer = null;
+function mostrarAviso(){
+  if (!avisoPend) return;
+  const [tipo, html] = avisoPend; avisoPend = null; clearTimeout(avisoTimer);
+  logEvento("Visor del PDF cerrado; aviso mostrado");
+  const m = $("aviso-modal");
+  $("aviso-caja").className = "aviso-caja estado-" + tipo;
+  $("aviso-txt").innerHTML = html; m.classList.remove("oculto");
+}
+function programarAviso(av){
+  if (!av) return;
+  avisoPend = av; clearTimeout(avisoTimer);
+  // si la app sale al visor del PDF, se muestra al volver; si no sale, a los 3 s
+  avisoTimer = setTimeout(() => { if (!document.hidden) mostrarAviso(); }, 3000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && avisoPend) setTimeout(mostrarAviso, 300); });
+window.addEventListener("pageshow", () => { if (avisoPend) setTimeout(mostrarAviso, 300); });
+$("aviso-ok").onclick = () => $("aviso-modal").classList.add("oculto");
+$("btn-borrar-registro").onclick = () => { if (confirm("¿Borrar el registro de eventos?")) { db.eventos = []; guardar(); pintarRegistro(); } };
+
 /* ---------- modificar un DeCA emitido (mismo QR) ---------- */
 let modificando = null; // {i, filename, url, original}
 function recortar(v){ v = String(v == null ? "" : v).replace(/\s*\n\s*/g, ", ").trim(); return v ? (v.length > 45 ? v.slice(0,42) + "…" : v) : "(vacío)"; }
 function calcularCambios(o, n){
   const c = [];
-  const cmp = (et, a1, b1) => { if (String(a1 == null ? "" : a1).trim() !== String(b1 == null ? "" : b1).trim()) c.push(et + ": de " + recortar(a1) + " a " + recortar(b1)); };
+  const cmp = (et, a1, b1) => { if (String(a1 == null ? "" : a1).trim() !== String(b1 == null ? "" : b1).trim()) c.push({ c: et, a: recortar(a1), n: recortar(b1) }); };
   cmp("Cargador", o.cliente.nombre, n.cliente.nombre);
   cmp("NIF del cargador", o.cliente.nif, n.cliente.nif);
   cmp("Domicilio del cargador", o.cliente.domicilio, n.cliente.domicilio);
@@ -543,8 +592,8 @@ function calcularCambios(o, n){
   const campos = [["fecha","Fecha"],["albaran","Albarán"],["origen","Origen"],["destino","Destino"],["mercancia","Mercancía"],["bultos","Cantidad"],["tipo","Tipo"],["peso","Peso"],["vol","Volumen"]];
   for (let i = 0; i < Math.max(oe.length, ne.length); i++) {
     const suf = Math.max(oe.length, ne.length) > 1 ? " (envío " + (i+1) + ")" : "";
-    if (!oe[i]) { c.push("Envío " + (i+1) + " añadido"); continue; }
-    if (!ne[i]) { c.push("Envío " + (i+1) + " eliminado"); continue; }
+    if (!oe[i]) { c.push({ c: "Envío " + (i+1), a: "(no existía)", n: "añadido" }); continue; }
+    if (!ne[i]) { c.push({ c: "Envío " + (i+1), a: "(existía)", n: "eliminado" }); continue; }
     campos.forEach(p => {
       let x = oe[i][p[0]], y = ne[i][p[0]];
       if (p[0] === "fecha") { x = x ? fmtFecha(x) : ""; y = y ? fmtFecha(y) : ""; }
@@ -556,8 +605,8 @@ function calcularCambios(o, n){
 }
 function actualizarBannerMod(){
   const b = $("banner-mod"); if (!b) return;
-  if (modificando) { b.classList.remove("oculto"); $("banner-mod-txt").textContent = "✏️ Modificando " + modificando.filename + " (mismo QR)"; $("btn-generar").textContent = "💾 Guardar modificación"; }
-  else { b.classList.add("oculto"); $("btn-generar").textContent = "📄 Emitir DeCA"; }
+  if (modificando) { b.classList.remove("oculto"); $("banner-mod-txt").textContent = "✏️ Modificando " + modificando.filename + " (mismo QR)"; $("btn-generar").textContent = "💾 Guardar modificación"; $("mod-motivo").style.borderColor = ""; }
+  else { b.classList.add("oculto"); $("btn-generar").textContent = "📄 Emitir DeCA"; $("mod-motivo").value = ""; }
 }
 function salirModificar(){ modificando = null; actualizarBannerMod(); }
 $("btn-cancelar-mod").onclick = () => { salirModificar(); $("btn-limpiar").onclick(); };
@@ -578,6 +627,7 @@ $("btn-generar").onclick = async () => {
   try { await emitirDeca(); } finally { emitiendo = false; }
 };
 async function emitirDeca(){
+  let aviso = null;
   const datos = {
     cliente: { nombre: $("c-nombre").value.trim(), nif: $("c-nif").value.trim(), domicilio: $("c-dom").value.trim() },
     envios: leerEnvios().filter(e => e.origen || e.destino || e.mercancia || e.peso || e.bultos || e.vol || e.albaran),
@@ -614,10 +664,17 @@ async function emitirDeca(){
   if (esMod) {
     const cambios = calcularCambios(modificando.original, datos);
     if (!cambios.length) { estado("aviso","No has cambiado ningún dato. Cambia algo o cancela la modificación."); return; }
-    datos.modificaciones = (modificando.original.modificaciones || []).concat([{ fechaHora: new Date().toISOString(), cambios }]);
+    const motivo = $("mod-motivo").value.trim();
+    if (!motivo) {
+      estado("error","⚠️ <strong>Falta el motivo de la modificación</strong> (es obligatorio). Escríbelo arriba y vuelve a guardar.");
+      $("mod-motivo").style.borderColor = "#c05555"; $("mod-motivo").scrollIntoView({ behavior:"smooth", block:"center" }); return;
+    }
+    datos.creadoISO = modificando.original.creadoISO || (db.historial[modificando.i].fechaISO + "T12:00:00");
+    datos.modificaciones = (modificando.original.modificaciones || []).concat([{ fechaHora: new Date().toISOString(), motivo, cambios }]);
   }
   const filename = esMod ? modificando.filename : nombreDeCA(datos.cliente.nombre);
   const url = esMod ? modificando.url : URL_BASE + filename;
+  if (!esMod) datos.creadoISO = new Date().toISOString();
   const qrPng = qrDataURL(url, 5);
   const datosPDF = (esMod && hMod.firma) ? Object.assign({}, datos, { firmas: [{ titulo:"ENTREGA", nombre:hMod.firma.nombre, png:hMod.firma.png, fechaHora:hMod.firma.fechaHora }] }) : datos;
   const doc = construirPDF(datosPDF, url, qrPng);
@@ -640,10 +697,7 @@ async function emitirDeca(){
   ultimo = { filename, url, datos };
   guardar(); // queda registrado como pendiente ANTES de subir
 
-  // vista del QR
-  $("qr-img").src = qrPng;
-  $("qr-url").textContent = url;
-  $("qr-vista").classList.remove("oculto");
+  logEvento((esMod ? "DeCA modificado: " : "DeCA creado: ") + filename);
 
   // subir ANTES de guardar en el móvil: en iPhone, descargar el PDF sale de la app
   // y cortaría la subida si fuera después
@@ -653,17 +707,19 @@ async function emitirDeca(){
       const r = await subirAGitHub(filename, base64, esMod);
       if (r.ok) {
         entrada.subido = true;
-        estado("ok","✅ <strong>DeCA subido a la nube.</strong><br>" + url +
-          "<br><span style='font-size:14px'>La web puede tardar hasta 10 minutos en actualizarse; el QR funciona en cuanto se actualiza. El PDF se descarga ahora en tu móvil.</span>");
+        logEvento("Subido correctamente a la nube: " + filename);
+        aviso = ["ok","✅ <strong>" + (esMod ? "DeCA modificado y subido a la nube." : "DeCA subido a la nube.") + "</strong><br><span style='font-size:15px'>La web puede tardar hasta 10 minutos en actualizarse; el QR funciona en cuanto se actualiza.</span>"];
       } else {
-        estado("error","⚠️ <strong>No se pudo subir</strong>: " + r.error +
-          "<br>La app lo reintenta sola. El PDF se descarga ahora en tu móvil.");
+        logEvento("ERROR al subir " + filename + ": " + r.error);
+        aviso = ["error","⚠️ <strong>No se pudo subir</strong>: " + r.error + "<br>La app lo reintenta sola."];
       }
     } catch(e) {
-      estado("error","⚠️ <strong>Sin conexión</strong>: no se pudo subir. <strong>La app lo reintenta sola</strong> cuando haya cobertura. El PDF se descarga ahora en tu móvil.");
+      logEvento("SIN CONEXIÓN al subir " + filename + " (se reintentará)");
+      aviso = ["error","⚠️ <strong>Sin conexión</strong>: no se pudo subir. <strong>La app lo reintenta sola</strong> cuando haya cobertura."];
     }
   } else {
-    estado("error","📥 El DeCA se descarga en tu móvil, pero <strong>NO se sube a la nube: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial.");
+    logEvento("NO subido (falta la llave de GitHub): " + filename);
+    aviso = ["error","📥 El DeCA se ha guardado en tu móvil, pero <strong>NO se sube a la nube: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial."];
   }
   guardar();
   pintarHistorial();
@@ -673,9 +729,11 @@ async function emitirDeca(){
   $("envios").innerHTML = ""; nuevoEnvio();
   if (esMod) salirModificar();
   // guardar en el móvil (al final: en iPhone abre el PDF fuera de la app)
+  $("estado").className = ""; $("estado").textContent = "";
+  logEvento("PDF guardado/visualizado en el móvil: " + filename);
   doc.save(filename);
   pintarSelects();
-  $("btn-compartir").classList.remove("oculto");
+  programarAviso(aviso);
   actualizarBanner();
   if (!entrada.subido && db.token) setTimeout(() => reintentarPendientes(false), 4000);
 }
@@ -783,7 +841,6 @@ function reusarEntrada(i){
   $("envios").innerHTML = "";
   (d.envios && d.envios.length ? d.envios : [{}]).forEach(e => nuevoEnvio(e));
   $("estado").className = ""; $("estado").textContent = "";
-  $("qr-vista").classList.add("oculto"); $("btn-compartir").classList.add("oculto");
   ir("nuevo");
   estado("aviso","↩️ Datos cargados de " + h.filename + ". Al emitir se crea un DeCA NUEVO; el original no se modifica.");
 }
@@ -817,7 +874,7 @@ $("btn-firmar").onclick = async () => {
     try {
       const r = await subirAGitHub(h.filename, docF.output("datauristring").split(",")[1], true);
       if (r.ok) {
-        h.subido = true; h.firmaSubida = true; guardar();
+        h.subido = true; h.firmaSubida = true; guardar(); logEvento("Comprobante firmado subido: " + h.filename);
         msg = "✅ <strong>Comprobante firmado subido a la nube.</strong><br>El QR del DeCA (" + h.filename + ") enseñará el comprobante con la firma de entrega. OJO: puede tardar hasta 10 minutos; si lo abres antes verás el de antes.";
       } else {
         msg = "⚠️ No se pudo subir el firmado: " + r.error + "<br>Reinténtalo con el botón 📄✍️ del Historial.";
@@ -955,7 +1012,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v30 · 4 dic 09:20";
+const APP_VERSION = "v31 · 4 dic 09:35";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -992,7 +1049,7 @@ async function reintentarPendientes(manual){
     try {
       const doc = construirPDF(h.datos, h.url, qrDataURL(h.url, 5));
       const r = await subirAGitHub(h.filename, doc.output("datauristring").split(",")[1], true);
-      if (r.ok) { h.subido = true; subidos++; guardar(); }
+      if (r.ok) { h.subido = true; subidos++; guardar(); logEvento("Subido en reintento automático: " + h.filename); }
       else if (manual) alert(r.error);
     } catch(e) {}
   }
