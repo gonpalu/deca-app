@@ -178,8 +178,10 @@ function qrDataURL(txt, cell){
 
 /* ---------- envíos UI ---------- */
 function renumerarEnvios(){
-  document.querySelectorAll("#envios .envio").forEach((d, i) => {
+  const todos = document.querySelectorAll("#envios .envio");
+  todos.forEach((d, i) => {
     d.querySelector("h3").firstChild.textContent = "Envío " + (i+1) + " ";
+    const b = d.querySelector(".borrar"); if (b) b.style.display = todos.length > 1 ? "" : "none";
   });
 }
 function nuevoEnvio(datos){
@@ -1012,7 +1014,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v39 · 4 dic 10:25";
+const APP_VERSION = "v40 · 4 dic 10:40";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
