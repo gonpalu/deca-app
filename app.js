@@ -1012,7 +1012,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v36 · 4 dic 09:50";
+const APP_VERSION = "v37 · 4 dic 10:00";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
