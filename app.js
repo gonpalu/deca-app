@@ -250,7 +250,7 @@ function abrirCombo(btn){
   const cfg = COMBOS[btn.dataset.combo]; if (!cfg) return;
   const input = btn.parentElement.querySelector("input,textarea");
   if (!input) return;
-  const abierta = btn.parentElement.parentElement.querySelector(".lista-combo");
+  const sig = btn.parentElement.nextElementSibling; const abierta = sig && sig.classList.contains("lista-combo");
   cerrarCombos();
   if (abierta) return; // estaba abierta: solo cerrar
   const lista = document.createElement("div"); lista.className = "lista-combo";
@@ -263,7 +263,7 @@ function abrirCombo(btn){
     b.onclick = () => { input.value = v; input.dispatchEvent(new Event("change")); cerrarCombos(); };
     lista.appendChild(b);
   });
-  btn.parentElement.parentElement.appendChild(lista);
+  btn.parentElement.after(lista);
 }
 document.addEventListener("click", ev => {
   const btn = ev.target.closest(".btn-combo");
@@ -845,7 +845,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v18 · 4 dic 08:40";
+const APP_VERSION = "v19 · 4 dic 08:50";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
