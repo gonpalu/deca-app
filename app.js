@@ -192,10 +192,16 @@ function nuevoEnvio(datos){
     <label>Destino</label><div class="combo"><textarea class="e-destino" rows="2" placeholder="Escribe o toca ▼"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
     <label>Mercancía</label><div class="combo"><input class="e-mercancia" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
-      <div><label>Peso (kg)</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
-      <div><label>Bultos</label><input class="e-bultos" placeholder="5 palets"></div>
-      <div><label>Vol. (m³)</label><input class="e-vol" inputmode="decimal" placeholder="10"></div>
+      <div><label>Cantidad *</label><input class="e-bultos" inputmode="numeric" placeholder="5"></div>
+      <div><label>Son *</label><div class="tipo"><button type="button" class="tipo-op sel" data-t="Bultos">Bultos</button><button type="button" class="tipo-op" data-t="Palés">Palés</button></div></div>
+    </div>
+    <div class="fila">
+      <div><label>Peso (kg) *</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
+      <div><label>Vol. (m³) *</label><input class="e-vol" inputmode="decimal" placeholder="10"></div>
     </div>`;
+  div.querySelectorAll(".tipo-op").forEach(b => b.onclick = () => {
+    div.querySelectorAll(".tipo-op").forEach(x => x.classList.toggle("sel", x === b));
+  });
   div.querySelector(".borrar").onclick = () => {
     if (document.querySelectorAll(".envio").length > 1) { div.remove(); renumerarEnvios(); }
     else estado("aviso","Tiene que haber al menos un envío.");
@@ -205,6 +211,7 @@ function nuevoEnvio(datos){
   renumerarEnvios();
   if (datos) {
     if (datos.fecha) div.querySelector(".e-fecha").value = datos.fecha;
+    if (datos.tipo) div.querySelectorAll(".tipo-op").forEach(x => x.classList.toggle("sel", x.dataset.t === datos.tipo));
     ["albaran","origen","destino","mercancia","peso","bultos","vol"].forEach(k => {
       if (datos[k] != null) div.querySelector(".e-"+k).value = datos[k];
     });
@@ -222,6 +229,7 @@ function leerEnvios(){
     mercancia: d.querySelector(".e-mercancia").value.trim(),
     peso: d.querySelector(".e-peso").value.trim(),
     bultos: d.querySelector(".e-bultos").value.trim(),
+    tipo: (d.querySelector(".tipo-op.sel") || {dataset:{t:"Bultos"}}).dataset.t,
     vol: d.querySelector(".e-vol").value.trim()
   }));
 }
@@ -424,14 +432,17 @@ function construirPDF(datos, url, qrPng){
       const h2 = v2 ? fila(e2, v2, xR, e2 ? etqW + 2 : 0, e2 ? wL - 2 : ANCHO/2 - 2) : 0;
       y += Math.max(h1, h2) + 1.5;
     };
-    const resto = [
+    const linea1 = [
       e.albaran ? "Albarán: " + e.albaran : "",
+      e.bultos ? (e.tipo || "Bultos") + ": " + e.bultos : ""
+    ].filter(Boolean).join("  ·  ");
+    const linea2 = [
       e.peso ? "Peso: " + e.peso + " kg" : "",
-      e.bultos ? "Bultos: " + e.bultos : "",
       e.vol ? "Vol.: " + e.vol + " m³" : ""
     ].filter(Boolean).join("  ·  ");
     par("Origen", e.origen, "Mercancía", e.mercancia);
-    par("Destino", e.destino, "", resto);
+    par("Destino", e.destino, "", linea1);
+    par("", "", "", linea2);
     y += 2.5;
   });
 
@@ -516,6 +527,25 @@ async function emitirDeca(){
   if (!datos.cliente.nombre) { estado("aviso","Falta el nombre del cargador contractual."); return; }
   if (!datos.envios.length || !datos.envios[0].origen || !datos.envios[0].destino) {
     estado("aviso","Falta el origen o el destino del envío."); return;
+  }
+
+  // datos obligatorios por envío: cantidad (bultos/palés), peso y volumen (albarán es opcional)
+  const faltan = [];
+  datos.envios.forEach((e, i) => {
+    const f = [];
+    if (!e.bultos) f.push("cantidad de bultos/palés");
+    if (!e.peso) f.push("peso");
+    if (!e.vol) f.push("volumen");
+    if (f.length) faltan.push((datos.envios.length > 1 ? "Envío " + (i+1) + ": " : "") + f.join(", "));
+  });
+  document.querySelectorAll(".envio").forEach(d => {
+    ["e-bultos","e-peso","e-vol"].forEach(c => { const el = d.querySelector("."+c); el.style.borderColor = el.value.trim() ? "" : "#c05555"; });
+  });
+  if (faltan.length) {
+    estado("error","⚠️ <strong>Faltan datos, no se ha emitido:</strong><br>" + faltan.join("<br>"));
+    const mal = [...document.querySelectorAll(".e-bultos,.e-peso,.e-vol")].find(el => !el.value.trim());
+    if (mal) mal.scrollIntoView({ behavior:"smooth", block:"center" });
+    return;
   }
 
   const filename = nombreDeCA(datos.cliente.nombre);
@@ -845,7 +875,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v20 · 4 dic 08:35";
+const APP_VERSION = "v21 · 4 dic 08:50";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
