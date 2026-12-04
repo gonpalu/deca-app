@@ -1012,7 +1012,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v37 · 4 dic 10:00";
+const APP_VERSION = "v38 · 4 dic 10:10";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -1113,3 +1113,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
     } catch(e){ est("⚠️ No se pudo restaurar: " + (e && e.message || e)); }
   };
 })();
+
+/* sin zoom por pellizco (iOS ignora user-scalable) */
+["gesturestart","gesturechange","gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
