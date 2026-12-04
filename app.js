@@ -188,17 +188,17 @@ function nuevoEnvio(datos){
   div.innerHTML = `
     <h3>Envío  <button class="borrar" title="Quitar envío">✕</button></h3>
     <label>Fecha</label><input type="date" class="e-fecha" value="${hoyISO()}">
-    <label>Albarán</label><input class="e-albaran" placeholder="14031226 o ALB-123">
+    <label>Albarán</label><input class="e-albaran">
     <label>Origen</label><div class="combo"><textarea class="e-origen" rows="2" placeholder="Escribe o toca ▼"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
     <label>Destino</label><div class="combo"><textarea class="e-destino" rows="2" placeholder="Escribe o toca ▼"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
     <label>Mercancía</label><div class="combo"><input class="e-mercancia" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
-      <div><label>Cantidad *</label><input class="e-bultos" inputmode="numeric" placeholder="5"></div>
+      <div><label>Cantidad *</label><input class="e-bultos" inputmode="numeric"></div>
       <div><label>Son *</label><div class="tipo"><button type="button" class="tipo-op" data-t="Bultos">Bultos</button><button type="button" class="tipo-op sel" data-t="Palets">Palets</button></div></div>
     </div>
     <div class="fila">
-      <div><label>Peso (kg) *</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
-      <div><label>Vol. (m³) *</label><input class="e-vol" inputmode="decimal" placeholder="10"></div>
+      <div><label>Peso (kg) *</label><input class="e-peso" inputmode="decimal"></div>
+      <div><label>Vol. (m³) *</label><input class="e-vol" inputmode="decimal"></div>
     </div>`;
   div.querySelectorAll(".tipo-op").forEach(b => b.onclick = () => {
     div.querySelectorAll(".tipo-op").forEach(x => x.classList.toggle("sel", x === b));
@@ -1012,7 +1012,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v31 · 4 dic 09:35";
+const APP_VERSION = "v32 · 4 dic 09:45";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
