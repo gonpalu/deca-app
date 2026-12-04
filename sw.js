@@ -1,8 +1,8 @@
-const CACHE = "gonpalu-deca-v19";
-const ASSETS = ["./", "index.html", "app.js?v=19", "logo-data.js?v=9", "jspdf.umd.min.js?v=9",
+const CACHE = "gonpalu-deca-v20";
+const ASSETS = ["./", "index.html", "app.js?v=20", "logo-data.js?v=9", "jspdf.umd.min.js?v=9",
                 "qrcode.js?v=9", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => fetch(new Request(u, { cache: "reload" })).then(r => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
@@ -13,7 +13,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   if (e.request.url.includes("api.github.com")) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: "no-cache" }).then(r => {
       if (r.ok) {
         const copia = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copia));
