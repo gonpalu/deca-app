@@ -100,6 +100,8 @@
   nav button.activo{color:var(--naranja);}
   nav button .ico{display:block; font-size:24px; margin-bottom:2px;}
   .oculto{display:none !important;}
+  .aviso-caja.estado-ok{background:#12351f; border:3px solid var(--verde); color:#b8f0cf;}
+  .aviso-caja.estado-error{background:#3d1d1d; border:3px solid #c05555; color:#f3b8b8;}
   #banner-pend:not(.oculto){display:flex;}
   .estado{
     border-radius:14px; padding:12px 14px; margin-top:16px; font-size:17px; line-height:1.45;
@@ -146,7 +148,7 @@
 
   <!-- NUEVO DECA -->
   <section id="vista-nuevo">
-    <div id="banner-mod" class="oculto" style="background:#3a2f1a;border:3px solid var(--naranja);color:#f3d9a8;padding:12px;border-radius:12px;margin-bottom:10px;font-weight:700"><div id="banner-mod-txt" style="margin-bottom:8px"></div><button type="button" class="boton boton-suave boton-mini" id="btn-cancelar-mod">✖ Cancelar modificación</button></div>
+    <div id="banner-mod" class="oculto" style="background:#3a2f1a;border:3px solid var(--naranja);color:#f3d9a8;padding:12px;border-radius:12px;margin-bottom:10px;font-weight:700"><div id="banner-mod-txt" style="margin-bottom:8px"></div><label style="color:#f3d9a8;display:block;margin-bottom:4px">Motivo de la modificación * (obligatorio)</label><textarea id="mod-motivo" rows="2" placeholder="Ej.: el peso real es 1250 kg" style="width:100%;margin-bottom:8px;font-weight:400"></textarea><button type="button" class="boton boton-suave boton-mini" id="btn-cancelar-mod">✖ Cancelar modificación</button></div>
     <div class="combo-rutas"><button type="button" class="btn-combo btn-rutas" data-combo="rutas">🔁 Rutas habituales ▼</button></div>
     <h2>Cargador contractual</h2>
     <div class="fila">
@@ -272,6 +274,9 @@
     <label>Teléfono conductor</label><input id="a-telefono">
     <button class="boton boton-principal" id="btn-guardar">💾 Guardar ajustes</button>
     <div class="nota" id="guardado-ok"></div>
+    <h2>Registro de eventos</h2>
+    <textarea id="registro-eventos" rows="8" readonly style="font-size:13px"></textarea>
+    <button class="boton boton-suave boton-mini" id="btn-borrar-registro">🗑 Borrar registro</button>
     <button class="boton boton-principal" id="btn-actualizar" style="margin-top:18px">🔄 Actualizar app</button>
     <div class="nota" id="version-app" style="margin-top:18px; text-align:center; opacity:.6"></div>
   </section>
@@ -286,6 +291,7 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
+<div id="aviso-modal" class="oculto" style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px"><div id="aviso-caja" class="aviso-caja" style="max-width:420px;width:100%;border-radius:16px;padding:20px;font-size:19px"><div id="aviso-txt" style="margin-bottom:16px"></div><button class="boton boton-principal" id="aviso-ok">Aceptar</button></div></div>
 </body>
 </html>
