@@ -274,10 +274,7 @@ function aplicarPlantilla(p){
   set(".e-peso", p.peso); set(".e-bultos", p.bultos); set(".e-vol", p.vol);
   window.scrollTo({top:0, behavior:"smooth"});
 }
-function pintarSelects(){
-  pintarSelClientes(); pintarSelPlantillas(); pintarSelVehiculos();
-  document.querySelectorAll("#envios .envio").forEach(selectsEnvio);
-}
+
 
 /* ---------- nombre de fichero ---------- */
 function nombreDeCA(cliente){
