@@ -415,28 +415,23 @@ function construirPDF(datos, url, qrPng){
     if (y > 235) { doc.addPage(); y = 16; }
     doc.setFontSize(10); doc.setFont("helvetica","bold"); doc.setTextColor(0);
     doc.text("Envío " + (i+1) + " · " + fmtFecha(e.fecha), M, y); y += 5.5;
-    const wVal = ANCHO - etqW - 2;
-    const filaE = (etq, val) => {
-      if (!val) return;
-      if (y > 272) { doc.addPage(); y = 16; }
-      y += fila(etq, val, M, etqW + 2, wVal) + 1.2;
+    const wL = ANCHO/2 - etqW - 6;
+    const xR = M + ANCHO/2;
+    const par = (e1, v1, e2, v2) => {
+      if (!v1 && !v2) return;
+      if (y > 268) { doc.addPage(); y = 16; }
+      const h1 = v1 ? fila(e1, v1, M, etqW, wL) : 0;
+      const h2 = v2 ? fila(e2, v2, xR, e2 ? etqW + 2 : 0, e2 ? wL - 2 : ANCHO/2 - 2) : 0;
+      y += Math.max(h1, h2) + 1.5;
     };
-    filaE("Origen", e.origen);
-    filaE("Destino", e.destino);
-    filaE("Mercancía", e.mercancia);
-    const ultima = [
+    const resto = [
       e.albaran ? "Albarán: " + e.albaran : "",
       e.peso ? "Peso: " + e.peso + " kg" : "",
       e.bultos ? "Bultos: " + e.bultos : "",
       e.vol ? "Vol.: " + e.vol + " m³" : ""
     ].filter(Boolean).join("  ·  ");
-    if (ultima) {
-      if (y > 272) { doc.addPage(); y = 16; }
-      doc.setFontSize(9.5); doc.setFont("helvetica","normal");
-      const lns = doc.splitTextToSize(ultima, ANCHO);
-      doc.text(lns, M + etqW + 2, y);
-      y += lns.length * 4.2 + 1.2;
-    }
+    par("Origen", e.origen, "Mercancía", e.mercancia);
+    par("Destino", e.destino, "", resto);
     y += 2.5;
   });
 
@@ -833,7 +828,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v14 · 4 dic 08:10";
+const APP_VERSION = "v15 · 4 dic 08:15";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
