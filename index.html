@@ -217,6 +217,21 @@
 
   <!-- DATOS -->
   <section id="vista-datos" class="oculto">
+    <h2>Rutas habituales</h2>
+    <div class="nota">Para los DeCAs recurrentes: un toque en la pantalla principal rellena cliente, origen, destino y mercancía de golpe.</div>
+    <input id="p-nombre" placeholder="Nombre de la ruta (p. ej. Lanzadera BCN → Rhenus)">
+    <div class="combo"><input id="p-cliente" placeholder="Cliente (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div>
+    <div class="combo"><textarea id="p-origen" rows="2" placeholder="Origen (escribe o toca ▼)"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
+    <div class="combo"><textarea id="p-destino" rows="2" placeholder="Destino (escribe o toca ▼)"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
+    <div class="combo"><input id="p-mercancia" placeholder="Mercancía (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
+    <div class="fila">
+      <div><input id="p-peso" inputmode="decimal" placeholder="Peso kg (opc.)"></div>
+      <div><input id="p-bultos" placeholder="Bultos (opc.)"></div>
+      <div><input id="p-vol" inputmode="decimal" placeholder="Vol. m³ (opc.)"></div>
+    </div>
+    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="add-plantilla" style="flex:1">＋ Añadir ruta</button><button class="boton boton-suave boton-mini" id="cancel-plantilla" style="flex:1">✖ Salir sin guardar</button></div>
+    <button class="boton boton-suave boton-mini" id="gest-lista-plantillas">✏️ Gestionar (borrar)</button>
+    <div id="lista-plantillas"></div>
     <h2>Clientes</h2>
     <div class="nota">Se guardan solos al emitir; aquí puedes añadirlos o corregirlos a mano (el domicilio admite varias líneas).</div>
     <input id="nc-nombre" placeholder="Nombre">
@@ -249,21 +264,6 @@
     </div>
     <button class="boton boton-suave boton-mini" id="gest-lista-vehiculos">✏️ Gestionar (borrar)</button>
     <div id="lista-vehiculos"></div>
-    <h2>Rutas habituales</h2>
-    <div class="nota">Para los DeCAs recurrentes: un toque en la pantalla principal rellena cliente, origen, destino y mercancía de golpe.</div>
-    <input id="p-nombre" placeholder="Nombre de la ruta (p. ej. Lanzadera BCN → Rhenus)">
-    <div class="combo"><input id="p-cliente" placeholder="Cliente (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div>
-    <div class="combo"><textarea id="p-origen" rows="2" placeholder="Origen (escribe o toca ▼)"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
-    <div class="combo"><textarea id="p-destino" rows="2" placeholder="Destino (escribe o toca ▼)"></textarea><button type="button" class="btn-combo" data-combo="lugares">▼</button></div>
-    <div class="combo"><input id="p-mercancia" placeholder="Mercancía (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
-    <div class="fila">
-      <div><input id="p-peso" inputmode="decimal" placeholder="Peso kg (opc.)"></div>
-      <div><input id="p-bultos" placeholder="Bultos (opc.)"></div>
-      <div><input id="p-vol" inputmode="decimal" placeholder="Vol. m³ (opc.)"></div>
-    </div>
-    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="add-plantilla" style="flex:1">＋ Añadir ruta</button><button class="boton boton-suave boton-mini" id="cancel-plantilla" style="flex:1">✖ Salir sin guardar</button></div>
-    <button class="boton boton-suave boton-mini" id="gest-lista-plantillas">✏️ Gestionar (borrar)</button>
-    <div id="lista-plantillas"></div>
   </section>
 
   <!-- AJUSTES -->
@@ -303,6 +303,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=53"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>
