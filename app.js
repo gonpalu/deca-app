@@ -27,6 +27,12 @@ const DEF = {
     "Cosméticos y bazar (cliente Albert Roger)",
     "Pellets"
   ],
+  plantillas: [
+    { nombre: "Lanzadera BCN → Rhenus", cliente: "Bcn New Logistics SL",
+      origen: "Bcn New Logistics SL, Avenida de Europa 5, 19290 Fontanar (Guadalajara)",
+      destino: "Rhenus Logística, Av. Anselmo Lorenzo, 3. Parque Logístico Barral, 28831 San Fernando de Henares (Madrid)",
+      mercancia: "", peso: "", bultos: "", vol: "" }
+  ],
   historial: []
 };
 
@@ -165,44 +171,36 @@ function qrDataURL(txt, cell){
 }
 
 /* ---------- envíos UI ---------- */
-let envioCount = 0;
+function renumerarEnvios(){
+  document.querySelectorAll("#envios .envio").forEach((d, i) => {
+    d.querySelector("h3").firstChild.textContent = "Envío " + (i+1) + " ";
+  });
+}
 function nuevoEnvio(datos){
-  envioCount++;
-  const id = envioCount;
   const div = document.createElement("div");
-  div.className = "envio"; div.dataset.eid = id;
+  div.className = "envio";
   div.innerHTML = `
-    <h3>Envío ${id} <button class="borrar" title="Quitar envío">✕</button></h3>
+    <h3>Envío  <button class="borrar" title="Quitar envío">✕</button></h3>
     <label>Fecha</label><input type="date" class="e-fecha" value="${hoyISO()}">
     <label>Albarán</label><input class="e-albaran" inputmode="numeric" placeholder="14031226">
-    <label>Origen</label><input class="e-origen" placeholder="Empresa, dirección, población">
-    <div class="chips chips-o"></div>
-    <label>Destino</label><input class="e-destino" placeholder="Empresa, dirección, población">
-    <div class="chips chips-d"></div>
+    <label>Origen</label><textarea class="e-origen" rows="2" placeholder="Empresa, dirección, población"></textarea>
+    <select class="sel-o selector"></select>
+    <label>Destino</label><textarea class="e-destino" rows="2" placeholder="Empresa, dirección, población"></textarea>
+    <select class="sel-d selector"></select>
     <label>Mercancía</label><input class="e-mercancia" placeholder="Cosméticos y bazar">
-    <div class="chips chips-m"></div>
+    <select class="sel-m selector"></select>
     <div class="fila">
       <div><label>Peso (kg)</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
       <div><label>Bultos</label><input class="e-bultos" placeholder="5 palets"></div>
       <div><label>Vol. (m³)</label><input class="e-vol" inputmode="decimal" placeholder="10"></div>
     </div>`;
   div.querySelector(".borrar").onclick = () => {
-    if (document.querySelectorAll(".envio").length > 1) div.remove();
+    if (document.querySelectorAll(".envio").length > 1) { div.remove(); renumerarEnvios(); }
     else estado("aviso","Tiene que haber al menos un envío.");
   };
-  const chips = (sel, lista, target) => {
-    const box = div.querySelector(sel);
-    lista.forEach(t => {
-      const b = document.createElement("button");
-      b.className="chip"; b.textContent=t.length>34 ? t.slice(0,33)+"…" : t; b.title=t;
-      b.onclick = () => { div.querySelector(target).value = t; };
-      box.appendChild(b);
-    });
-  };
-  chips(".chips-o", db.lugares, ".e-origen");
-  chips(".chips-d", db.lugares, ".e-destino");
-  chips(".chips-m", db.mercancias, ".e-mercancia");
+  selectsEnvio(div);
   $("envios").appendChild(div);
+  renumerarEnvios();
   if (datos) {
     if (datos.fecha) div.querySelector(".e-fecha").value = datos.fecha;
     ["albaran","origen","destino","mercancia","peso","bultos","vol"].forEach(k => {
@@ -226,45 +224,65 @@ function leerEnvios(){
   }));
 }
 
-/* ---------- chips de clientes y plantillas ---------- */
-function pintarChipsClientes(){
-  const box = $("chips-clientes"); box.innerHTML = "";
-  db.clientes.forEach(c => {
-    const b = document.createElement("button");
-    b.className = "chip"; b.textContent = c.nombre;
-    b.onclick = () => { $("c-nombre").value=c.nombre; $("c-nif").value=c.nif||""; $("c-dom").value=c.domicilio||""; };
-    box.appendChild(b);
+/* ---------- desplegables de valores guardados ---------- */
+function rellenarSelect(el, items, etiqueta){
+  el.innerHTML = "";
+  const o0 = document.createElement("option");
+  o0.value = ""; o0.textContent = etiqueta;
+  el.appendChild(o0);
+  items.slice().sort((a,b) => a.txt.localeCompare(b.txt, "es")).forEach(it => {
+    const o = document.createElement("option");
+    o.value = String(it.idx);
+    o.textContent = it.txt.length > 48 ? it.txt.slice(0,47) + "…" : it.txt;
+    el.appendChild(o);
   });
 }
-function pintarChipsPlantillas(){
-  const box = $("chips-plantillas"); box.innerHTML = "";
-  const plantillas = [
-    { nombre: "🔁 Lanzadera BCN → Rhenus", cliente: "Bcn New Logistics SL",
-      origen: db.lugares[0], destino: db.lugares[1] }
-  ];
-  plantillas.forEach(p => {
-    const b = document.createElement("button");
-    b.className = "chip chip-plantilla"; b.textContent = p.nombre;
-    b.onclick = () => {
-      const c = db.clientes.find(x => x.nombre === p.cliente);
-      if (c) { $("c-nombre").value=c.nombre; $("c-nif").value=c.nif||""; $("c-dom").value=c.domicilio||""; }
-      const e = document.querySelector(".envio");
-      if (e) { e.querySelector(".e-origen").value = p.origen||""; e.querySelector(".e-destino").value = p.destino||""; }
-      window.scrollTo({top:0, behavior:"smooth"});
+function pintarSelClientes(){
+  const el = $("sel-clientes");
+  rellenarSelect(el, db.clientes.map((c,idx) => ({txt: c.nombre, idx})), "📇 Clientes guardados…");
+  el.onchange = () => {
+    if (el.value === "") return;
+    const c = db.clientes[+el.value];
+    $("c-nombre").value = c.nombre; $("c-nif").value = c.nif||""; $("c-dom").value = c.domicilio||"";
+    el.value = "";
+  };
+}
+function pintarSelPlantillas(){
+  const el = $("sel-plantillas");
+  rellenarSelect(el, (db.plantillas||[]).map((p,idx) => ({txt: p.nombre, idx})), "🔁 Rutas habituales…");
+  el.onchange = () => {
+    if (el.value === "") return;
+    aplicarPlantilla(db.plantillas[+el.value]);
+    el.value = "";
+  };
+}
+function pintarSelVehiculos(){
+  const el = $("sel-vehiculos");
+  rellenarSelect(el, db.vehiculos.map((m,idx) => ({txt: m, idx})), "🚛 Matrículas guardadas…");
+  el.onchange = () => {
+    if (el.value === "") return;
+    $("vehiculo").value = db.vehiculos[+el.value];
+    el.value = "";
+  };
+}
+function selectsEnvio(div){
+  const sel = (cls, items, etiqueta, target) => {
+    const el = div.querySelector(cls);
+    if (!el) return;
+    rellenarSelect(el, items.map((t,idx) => ({txt: t, idx})), etiqueta);
+    el.onchange = () => {
+      if (el.value === "") return;
+      div.querySelector(target).value = items[+el.value];
+      el.value = "";
     };
-    box.appendChild(b);
-  });
+  };
+  sel(".sel-o", db.lugares, "📍 Lugares guardados…", ".e-origen");
+  sel(".sel-d", db.lugares, "📍 Lugares guardados…", ".e-destino");
+  sel(".sel-m", db.mercancias, "📦 Mercancías guardadas…", ".e-mercancia");
 }
-
-function pintarChipsVehiculos(){
-  const box = $("chips-vehiculos"); if (!box) return;
-  box.innerHTML = "";
-  db.vehiculos.forEach(m => {
-    const b = document.createElement("button");
-    b.className = "chip"; b.textContent = m;
-    b.onclick = () => { $("vehiculo").value = m; };
-    box.appendChild(b);
-  });
+function pintarSelects(){
+  pintarSelClientes(); pintarSelPlantillas(); pintarSelVehiculos();
+  document.querySelectorAll("#envios .envio").forEach(selectsEnvio);
 }
 
 /* ---------- nombre de fichero ---------- */
@@ -313,7 +331,7 @@ function construirPDF(datos, url, qrPng){
     doc.setFontSize(8.5); doc.setFont("helvetica","bold"); doc.setTextColor(0);
     doc.text(etq, x, y);
     doc.setFontSize(9.5); doc.setFont("helvetica","normal");
-    const lns = doc.splitTextToSize(String(val||"—"), wVal);
+    const lns = String(val||"—").split("\n").flatMap(p => doc.splitTextToSize(p, wVal));
     doc.text(lns, x + wEtq, y);
     return lns.length * 4.2;
   }
@@ -356,23 +374,41 @@ function construirPDF(datos, url, qrPng){
   y = yR; yR += fila("Matrícula", datos.vehiculo || T.matricula, colX[1], etqW, colW - etqW) + 1.2;
   y = Math.max(yL, yR) + 5;
 
-  // Envíos
+  // Envíos (tabla compacta sin bordes)
   seccion("ENVÍOS AGRUPADOS (" + datos.envios.length + ")");
+  const mid = M + ANCHO/2, wVal = ANCHO/2 - etqW - 6;
   datos.envios.forEach((e, i) => {
     if (y > 235) { doc.addPage(); y = 16; }
     doc.setFontSize(10); doc.setFont("helvetica","bold"); doc.setTextColor(0);
-    doc.text((i+1) + "  " + fmtFecha(e.fecha), M, y); y += 5.5;
+    doc.text("Envío " + (i+1) + " · " + fmtFecha(e.fecha), M, y); y += 5.5;
     const carga = [
       e.peso ? "Peso: " + e.peso + " kg" : "",
       e.bultos ? "Bultos: " + e.bultos : "",
       e.vol ? "Vol.: " + e.vol + " m³" : ""
     ].filter(Boolean).join(" · ");
-    [["Origen", e.origen], ["Destino", e.destino], ["Mercancía", e.mercancia],
-     ["Albarán", e.albaran], ["Carga", carga]].forEach(r => {
+    const filas = [
+      ["Origen", e.origen, "Destino", e.destino],
+      ["Mercancía", e.mercancia, "Albarán", e.albaran],
+      ["Carga", carga, "", ""]
+    ];
+    filas.forEach(r => {
+      if (!r[1] && !r[3]) return;
       if (y > 272) { doc.addPage(); y = 16; }
-      y += fila(r[0], r[1], M, etqW + 2, ANCHO - etqW - 2) + 1.2;
+      doc.setFont("helvetica","bold"); doc.setFontSize(9.5);
+      doc.text(r[0], M, y);
+      if (r[2]) doc.text(r[2], mid, y);
+      doc.setFont("helvetica","normal");
+      const w1 = r[2] ? wVal : ANCHO - etqW - 2;
+      const l1 = String(r[1] || "—").split("\n").flatMap(p => doc.splitTextToSize(p, w1));
+      doc.text(l1, M + etqW + 2, y);
+      let l2 = [""];
+      if (r[2]) {
+        l2 = String(r[3] || "—").split("\n").flatMap(p => doc.splitTextToSize(p, wVal));
+        doc.text(l2, mid + etqW + 2, y);
+      }
+      y += Math.max(l1.length, l2.length) * 4.2 + 1.4;
     });
-    y += 3;
+    y += 2.5;
   });
 
   // Observaciones
@@ -384,7 +420,7 @@ function construirPDF(datos, url, qrPng){
   seccion("OBSERVACIONES");
   doc.setFontSize(9.5); doc.setFont("helvetica","normal");
   obs.forEach(o => {
-    const lns = doc.splitTextToSize(o, ANCHO);
+    const lns = o.split("\n").flatMap(p => doc.splitTextToSize(p, ANCHO));
     if (y + lns.length*4.2 > 282) { doc.addPage(); y = 16; }
     doc.text(lns, M, y); y += lns.length*4.2 + 1;
   });
@@ -501,7 +537,7 @@ $("btn-generar").onclick = async () => {
     estado("error","📥 DeCA guardado en el móvil, pero <strong>NO se ha subido a GitHub: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial.");
   }
   guardar();
-  pintarChipsClientes(); pintarChipsPlantillas(); pintarChipsVehiculos();
+  pintarSelects();
   $("btn-compartir").classList.remove("oculto");
 };
 
@@ -634,32 +670,90 @@ $("btn-gestionar").onclick = () => {
   pintarDatos();
 };
 function pintarDatos(){
-  const lista = (id, arr, etiqueta) => {
+  const lista = (id, arr, etiqueta, onEdit) => {
     const box = $(id); box.innerHTML = "";
-    arr.forEach((t, i) => {
+    const textoDe = t => typeof t === "string" ? t : (t.nombre + (t.nif ? " · " + t.nif : ""));
+    arr.map((t, i) => ({t, i})).sort((a, b) => textoDe(a.t).localeCompare(textoDe(b.t), "es")).forEach(({t, i}) => {
       const d = document.createElement("div"); d.className = "entidad";
       const txt = document.createElement("div"); txt.className = "txt";
       txt.textContent = typeof t === "string" ? t : (t.nombre + (t.nif ? " · " + t.nif : ""));
       d.appendChild(txt);
       if (modoGestion) {
+        if (onEdit) {
+          const be = document.createElement("button"); be.className = "mini"; be.textContent = "✏️";
+          be.title = "Editar";
+          be.onclick = () => onEdit(t, i);
+          d.appendChild(be);
+        }
         const b = document.createElement("button"); b.className = "borrar"; b.textContent = "✕";
         b.onclick = () => {
           if (!confirm("¿Borrar este " + etiqueta + "?\n\n" + txt.textContent)) return;
-          arr.splice(i,1); guardar(); pintarDatos(); pintarChipsClientes(); pintarChipsPlantillas();
+          arr.splice(i,1); guardar(); pintarDatos(); pintarSelects();
         };
         d.appendChild(b);
       }
       box.appendChild(d);
     });
   };
-  lista("lista-clientes", db.clientes, "cliente");
+  lista("lista-clientes", db.clientes, "cliente", (c, i) => {
+    $("nc-nombre").value = c.nombre || "";
+    $("nc-nif").value = c.nif || "";
+    $("nc-dom").value = c.domicilio || "";
+    editClienteIdx = i;
+    $("add-cliente").textContent = "💾 Guardar cambios";
+    window.scrollTo(0,0);
+  });
   lista("lista-lugares", db.lugares, "lugar");
   lista("lista-mercancias", db.mercancias, "mercancía");
   lista("lista-vehiculos", db.vehiculos, "vehículo");
+  lista("lista-plantillas", db.plantillas, "ruta", (p, i) => {
+    $("p-nombre").value = p.nombre || "";
+    $("p-cliente").value = p.cliente || "";
+    $("p-origen").value = p.origen || "";
+    $("p-destino").value = p.destino || "";
+    $("p-mercancia").value = p.mercancia || "";
+    $("p-peso").value = p.peso || ""; $("p-bultos").value = p.bultos || ""; $("p-vol").value = p.vol || "";
+    editPlantillaIdx = i;
+    $("add-plantilla").textContent = "💾 Guardar cambios";
+    window.scrollTo(0,0);
+  });
 }
+let editClienteIdx = null;
+$("add-cliente").onclick = () => {
+  const nombre = $("nc-nombre").value.trim();
+  if (!nombre) return;
+  const c = { nombre, nif: $("nc-nif").value.trim(), domicilio: $("nc-dom").value.trim() };
+  if (editClienteIdx != null) {
+    db.clientes[editClienteIdx] = c;
+    editClienteIdx = null;
+  } else {
+    const i = db.clientes.findIndex(x => x.nombre === nombre);
+    if (i >= 0) db.clientes[i] = c; else db.clientes.push(c);
+  }
+  $("nc-nombre").value = ""; $("nc-nif").value = ""; $("nc-dom").value = "";
+  $("add-cliente").textContent = "＋ Añadir cliente";
+  guardar(); pintarDatos(); pintarSelects();
+};
 $("add-lugar").onclick = () => { const v=$("nuevo-lugar").value.trim(); if(v){db.lugares.push(v);$("nuevo-lugar").value="";guardar();pintarDatos();} };
 $("add-mercancia").onclick = () => { const v=$("nueva-mercancia").value.trim(); if(v){db.mercancias.push(v);$("nueva-mercancia").value="";guardar();pintarDatos();} };
-$("add-vehiculo").onclick = () => { const v=$("nuevo-vehiculo").value.trim().toUpperCase(); if(v && !db.vehiculos.includes(v)){db.vehiculos.push(v);} $("nuevo-vehiculo").value="";guardar();pintarDatos();pintarChipsVehiculos(); };
+$("add-vehiculo").onclick = () => { const v=$("nuevo-vehiculo").value.trim().toUpperCase(); if(v && !db.vehiculos.includes(v)){db.vehiculos.push(v);} $("nuevo-vehiculo").value="";guardar();pintarDatos();pintarSelects(); };
+let editPlantillaIdx = null;
+$("add-plantilla").onclick = () => {
+  const nombre = $("p-nombre").value.trim();
+  if (!nombre) return;
+  const p = { nombre, cliente: $("p-cliente").value.trim(),
+    origen: $("p-origen").value.trim(), destino: $("p-destino").value.trim(),
+    mercancia: $("p-mercancia").value.trim(),
+    peso: $("p-peso").value.trim(), bultos: $("p-bultos").value.trim(), vol: $("p-vol").value.trim() };
+  if (editPlantillaIdx != null) { db.plantillas[editPlantillaIdx] = p; editPlantillaIdx = null; }
+  else {
+    const i = db.plantillas.findIndex(x => x.nombre === nombre);
+    if (i >= 0) db.plantillas[i] = p; else db.plantillas.push(p);
+  }
+  ["p-nombre","p-cliente","p-origen","p-destino","p-mercancia","p-peso","p-bultos","p-vol"].forEach(id => $(id).value = "");
+  $("add-plantilla").textContent = "＋ Añadir ruta";
+  guardar(); pintarDatos(); pintarSelects();
+};
 
 /* ---------- ajustes ---------- */
 function cargarAjustes(){
@@ -683,9 +777,7 @@ $("btn-guardar").onclick = () => {
 };
 
 /* ---------- inicio ---------- */
-pintarChipsClientes();
-pintarChipsPlantillas();
-pintarChipsVehiculos();
+pintarSelects();
 $("vehiculo").value = db.transportista.matricula || "";
 nuevoEnvio();
 cargarAjustes();
