@@ -573,18 +573,7 @@ function pintarRegistro(){
   const t = $("registro-eventos"); if (!t) return;
   t.value = (db.eventos || []).map(e => fmtFechaHora(e.ts).replace(" a las ", " ") + "  " + e.txt).join("\n");
 }
-let avisoPend = null, avisoTimer = null, ultimoPDF = null;
-/* guardar el PDF en Archivos (carpeta que él elija, p. ej. DECAS) con la hoja de compartir de iOS */
-async function guardarEnArchivos(blob, filename){
-  const file = new File([blob], filename, { type: "application/pdf" });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: filename }); logEvento("Compartido/guardado en Archivos: " + filename); }
-    catch(e) { if (e && e.name !== "AbortError") { logEvento("No se pudo abrir 'Guardar en Archivos': " + (e.message || e)); alert("No se pudo abrir Guardar en Archivos."); } }
-  } else {
-    const u = URL.createObjectURL(blob); window.open(u, "_blank");
-    logEvento("Navegador sin compartir archivos: PDF abierto en pestaña nueva: " + filename);
-  }
-}
+let avisoPend = null, avisoTimer = null;
 function mostrarAviso(){
   if (!avisoPend) return;
   const [tipo, html] = avisoPend; avisoPend = null; clearTimeout(avisoTimer);
@@ -592,7 +581,6 @@ function mostrarAviso(){
   const m = $("aviso-modal");
   $("aviso-caja").className = "aviso-caja estado-" + tipo;
   $("aviso-txt").innerHTML = html; m.classList.remove("oculto");
-  $("aviso-guardar").style.display = ultimoPDF ? "block" : "none";
 }
 function programarAviso(av){
   if (!av) return;
@@ -603,7 +591,6 @@ function programarAviso(av){
 document.addEventListener("visibilitychange", () => { if (!document.hidden && avisoPend) setTimeout(mostrarAviso, 300); });
 window.addEventListener("pageshow", () => { if (avisoPend) setTimeout(mostrarAviso, 300); });
 $("aviso-ok").onclick = () => $("aviso-modal").classList.add("oculto");
-$("aviso-guardar").onclick = () => { if (ultimoPDF) guardarEnArchivos(ultimoPDF.blob, ultimoPDF.filename); };
 $("btn-borrar-registro").onclick = () => { if (confirm("¿Borrar el registro de eventos?")) { db.eventos = []; guardar(); pintarRegistro(); } };
 
 /* ---------- modificar un DeCA emitido (mismo QR) ---------- */
@@ -761,7 +748,6 @@ async function emitirDeca(){
   // guardar en el móvil (al final: en iPhone abre el PDF fuera de la app)
   $("estado").className = ""; $("estado").textContent = "";
   logEvento("PDF guardado/visualizado en el móvil: " + filename);
-  try { ultimoPDF = { blob: doc.output("blob"), filename }; } catch(e) { ultimoPDF = null; }
   doc.save(filename);
   pintarSelects();
   programarAviso(aviso);
@@ -799,16 +785,13 @@ function pintarHistorial(){
     const acc = document.createElement("div"); acc.className = "acciones";
     const bPdf = document.createElement("button"); bPdf.className = "mini"; bPdf.textContent = "📄 PDF";
     bPdf.onclick = () => construirPDF(h.datos, h.url, qrDataURL(h.url, 5)).save(h.filename);
-    const bArch = document.createElement("button"); bArch.className = "mini"; bArch.textContent = "📁";
-    bArch.title = "Guardar en Archivos (carpeta DECAS)";
-    bArch.onclick = () => guardarEnArchivos(construirPDF(h.datos, h.url, qrDataURL(h.url, 5)).output("blob"), h.filename);
     const bFirmar = document.createElement("button"); bFirmar.className = "mini"; bFirmar.textContent = "✍️";
     bFirmar.title = "Firmar entrega";
     bFirmar.onclick = () => abrirFirma(i);
     const bMod = document.createElement("button"); bMod.className = "mini"; bMod.textContent = "✏️ Modificar";
     bMod.title = "Modificar este DeCA (mismo QR)";
     bMod.onclick = () => { if (confirm("¿Modificar " + h.filename + "?\n\nSe mantiene el mismo QR, se sobrescribe el PDF subido y se añade una línea roja con los datos que cambies.")) modificarEntrada(i); };
-    acc.appendChild(bPdf); acc.appendChild(bArch); acc.appendChild(bFirmar); acc.appendChild(bMod);
+    acc.appendChild(bPdf); acc.appendChild(bFirmar); acc.appendChild(bMod);
     if (h.firma) {
       const bFirmado = document.createElement("button"); bFirmado.className = "mini ok"; bFirmado.textContent = "📄✍️";
       bFirmado.title = "Comprobante firmado";
@@ -1066,7 +1049,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v45 · 4 dic 12:20";
+const APP_VERSION = "v46 · 4 dic 12:30";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
