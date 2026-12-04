@@ -1,5 +1,5 @@
-const CACHE = "gonpalu-deca-v44";
-const ASSETS = ["./", "index.html", "app.js?v=44", "logo-data.js?v=9", "jspdf.umd.min.js?v=9",
+const CACHE = "gonpalu-deca-v45";
+const ASSETS = ["./", "index.html", "app.js?v=45", "logo-data.js?v=9", "jspdf.umd.min.js?v=9",
                 "qrcode.js?v=9", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => fetch(new Request(u, { cache: "reload" })).then(r => { if (!r.ok) throw new Error(u); return c.put(u, r); })))).then(() => self.skipWaiting()));
