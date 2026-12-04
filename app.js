@@ -463,11 +463,15 @@ function construirPDF(datos, url, qrPng){
 }
 
 /* ---------- subida a GitHub ---------- */
+function fetchT(url, opts, ms){
+  const c = new AbortController(); const t = setTimeout(() => c.abort(), ms || 30000);
+  return fetch(url, Object.assign({}, opts, { signal: c.signal })).finally(() => clearTimeout(t));
+}
 async function subirAGitHub(filename, base64, sobrescribir){
   let sha = null;
   if (sobrescribir) {
     try {
-      const g = await fetch("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
+      const g = await fetchT("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
         headers: { "Authorization": "Bearer " + db.token, "Accept": "application/vnd.github+json" }
       });
       if (g.ok) { const j = await g.json(); sha = j.sha || null; }
@@ -475,7 +479,7 @@ async function subirAGitHub(filename, base64, sobrescribir){
   }
   const cuerpo = { message: "DeCA " + filename, content: base64 };
   if (sha) cuerpo.sha = sha;
-  const resp = await fetch("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
+  const resp = await fetchT("https://api.github.com/repos/gonpalu/Deca/contents/" + encodeURIComponent(filename), {
     method: "PUT",
     headers: {
       "Authorization": "Bearer " + db.token,
@@ -495,7 +499,13 @@ async function subirAGitHub(filename, base64, sobrescribir){
 
 /* ---------- generar ---------- */
 let ultimo = null; // {file, url, filename}
+let emitiendo = false;
 $("btn-generar").onclick = async () => {
+  if (emitiendo) return;
+  emitiendo = true;
+  try { await emitirDeca(); } finally { emitiendo = false; }
+};
+async function emitirDeca(){
   const datos = {
     cliente: { nombre: $("c-nombre").value.trim(), nif: $("c-nif").value.trim(), domicilio: $("c-dom").value.trim() },
     envios: leerEnvios().filter(e => e.origen || e.destino || e.mercancia),
@@ -529,6 +539,7 @@ $("btn-generar").onclick = async () => {
   if (datos.vehiculo && !db.vehiculos.includes(datos.vehiculo)) db.vehiculos.push(datos.vehiculo);
 
   ultimo = { filename, url, datos };
+  guardar(); // queda registrado como pendiente ANTES de subir
 
   // vista del QR
   $("qr-img").src = qrPng;
@@ -547,10 +558,10 @@ $("btn-generar").onclick = async () => {
           "<br><span style='font-size:14px'>La web puede tardar hasta 10 minutos en actualizarse; el QR funciona en cuanto se actualiza. El PDF se descarga ahora en tu móvil.</span>");
       } else {
         estado("error","⚠️ <strong>No se pudo subir</strong>: " + r.error +
-          "<br>Reinténtalo desde 📂 Historial. El PDF se descarga ahora en tu móvil.");
+          "<br>La app lo reintenta sola. El PDF se descarga ahora en tu móvil.");
       }
     } catch(e) {
-      estado("error","⚠️ <strong>Sin conexión</strong>: no se pudo subir. Reintenta desde 📂 Historial. El PDF se descarga ahora en tu móvil.");
+      estado("error","⚠️ <strong>Sin conexión</strong>: no se pudo subir. <strong>La app lo reintenta sola</strong> cuando haya cobertura. El PDF se descarga ahora en tu móvil.");
     }
   } else {
     estado("error","📥 El DeCA se descarga en tu móvil, pero <strong>NO se sube a la nube: falta la llave</strong>.<br>Pon la llave en ⚙️ Ajustes y luego súbelo desde 📂 Historial.");
@@ -565,7 +576,9 @@ $("btn-generar").onclick = async () => {
   doc.save(filename);
   pintarSelects();
   $("btn-compartir").classList.remove("oculto");
-};
+  actualizarBanner();
+  if (!entrada.subido && db.token) setTimeout(() => reintentarPendientes(false), 4000);
+}
 
 $("btn-compartir").onclick = async () => {
   if (!ultimo) return;
@@ -832,7 +845,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v16 · 4 dic 08:25";
+const APP_VERSION = "v18 · 4 dic 08:40";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
@@ -840,13 +853,52 @@ const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSI
 if ("serviceWorker" in navigator) {
   let recargando = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (recargando) return; recargando = true; location.reload();
+    if (recargando) return; recargando = true;
+    const intentar = () => { if (emitiendo || subiendoPend) setTimeout(intentar, 2000); else location.reload(); };
+    intentar();
   });
 }
+
+/* ---------- subidas pendientes: reintento automático ---------- */
+let subiendoPend = false;
+function listaPendientes(){
+  const lim = Date.now() - 3*86400000;
+  return db.historial.filter(h => !h.subido && !h.firma && h.datos && new Date(h.fechaISO+"T00:00:00").getTime() >= lim);
+}
+function actualizarBanner(msg){
+  const b = $("banner-pend"); if (!b) return;
+  const n = listaPendientes().length;
+  if (!n || !db.token) { b.classList.add("oculto"); return; }
+  b.classList.remove("oculto");
+  $("banner-txt").textContent = msg || ("⚠️ " + n + (n === 1 ? " DeCA SIN SUBIR a la nube" : " DeCAs SIN SUBIR a la nube") + " · reintentando…");
+}
+async function reintentarPendientes(manual){
+  if (subiendoPend || emitiendo || !db.token) return;
+  const lista = listaPendientes();
+  if (!lista.length) { actualizarBanner(); return; }
+  subiendoPend = true; actualizarBanner("⏳ Subiendo " + lista.length + " DeCA…");
+  let subidos = 0;
+  for (const h of lista) {
+    try {
+      const doc = construirPDF(h.datos, h.url, qrDataURL(h.url, 5));
+      const r = await subirAGitHub(h.filename, doc.output("datauristring").split(",")[1], true);
+      if (r.ok) { h.subido = true; subidos++; guardar(); }
+      else if (manual) alert(r.error);
+    } catch(e) {}
+  }
+  subiendoPend = false;
+  pintarHistorial(); actualizarBanner();
+  if (subidos) estado("ok","✅ <strong>" + subidos + " DeCA subido a la nube.</strong>");
+}
+$("banner-btn").onclick = () => reintentarPendientes(true);
+window.addEventListener("online", () => reintentarPendientes(false));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) reintentarPendientes(false); });
+setInterval(() => { if (listaPendientes().length) reintentarPendientes(false); }, 15000);
 
 /* ---------- inicio ---------- */
 pintarSelects();
 $("vehiculo").value = db.transportista.matricula || "";
 nuevoEnvio();
 cargarAjustes();
+actualizarBanner(); setTimeout(() => reintentarPendientes(false), 1500);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
