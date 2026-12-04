@@ -46,6 +46,7 @@
   label.con-sel{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   details.detalles-cliente{margin:0 0 10px;}
   details.detalles-cliente summary{cursor:pointer; color:var(--suave,#9aa); font-size:14px; padding:6px 0;}
+  .btn-rutas{width:100%; padding:14px; margin:0 0 10px; font-size:17px; text-align:left;}
   .combo{display:flex; gap:6px; align-items:stretch;}
   .combo input, .combo textarea{flex:1; min-width:0;}
   .btn-combo{flex:0 0 auto; width:46px; border:0; border-radius:10px; background:var(--caja,#1c2733); color:var(--texto,#eee); font-size:16px;}
@@ -139,7 +140,7 @@
 
   <!-- NUEVO DECA -->
   <section id="vista-nuevo">
-    <select id="sel-plantillas" class="selector"></select>
+    <div class="combo-rutas"><button type="button" class="btn-combo btn-rutas" data-combo="rutas">🔁 Rutas habituales ▼</button></div>
     <h2>Cargador contractual</h2>
     <div class="fila">
       <div><label>Nombre</label><div class="combo"><input id="c-nombre" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div></div>
@@ -206,7 +207,7 @@
     <button class="boton boton-suave boton-mini" id="btn-gestionar">✏️ Gestionar (borrar elementos)</button>
     <h2>Clientes</h2>
     <div class="nota">Se guardan solos al emitir; aquí puedes añadirlos o corregirlos a mano (el domicilio admite varias líneas).</div>
-    <input id="nc-nombre" placeholder="Nombre">
+    <div class="combo"><input id="nc-nombre" placeholder="Nombre"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div>
     <input id="nc-nif" placeholder="NIF">
     <textarea id="nc-dom" rows="2" placeholder="Domicilio (puedes usar varias líneas)"></textarea>
     <button class="boton boton-suave boton-mini" id="add-cliente">＋ Añadir cliente</button>
@@ -214,20 +215,20 @@
     <h2>Lugares (orígenes y destinos)</h2>
     <div class="nota">Una única libreta: cada lugar sirve tanto de origen como de destino.</div>
     <div class="fila">
-      <div><input id="nuevo-lugar" placeholder="Nuevo lugar (empresa, dirección, población)"></div>
+      <div><div class="combo"><input id="nuevo-lugar" placeholder="Nuevo lugar (empresa, dirección, población)"><button type="button" class="btn-combo" data-combo="lugares">▼</button></div></div>
       <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-lugar">＋</button></div>
     </div>
     <div id="lista-lugares"></div>
     <h2>Mercancías</h2>
     <div class="fila">
-      <div><input id="nueva-mercancia" placeholder="Nueva mercancía"></div>
+      <div><div class="combo"><input id="nueva-mercancia" placeholder="Nueva mercancía"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div></div>
       <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-mercancia">＋</button></div>
     </div>
     <div id="lista-mercancias"></div>
     <h2>Vehículos</h2>
     <div class="nota">Las matrículas que usas; al emitir puedes elegir una o escribir otra.</div>
     <div class="fila">
-      <div><input id="nuevo-vehiculo" placeholder="Nueva matrícula"></div>
+      <div><div class="combo"><input id="nuevo-vehiculo" placeholder="Nueva matrícula"><button type="button" class="btn-combo" data-combo="vehiculos">▼</button></div></div>
       <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-vehiculo">＋</button></div>
     </div>
     <div id="lista-vehiculos"></div>
@@ -277,6 +278,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
