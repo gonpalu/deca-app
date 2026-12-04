@@ -263,13 +263,13 @@ function crearOpcion(esLugar, v){
 function cerrarCombos(){ document.querySelectorAll(".lista-combo").forEach(l => l.remove()); }
 function abrirRutas(btn){
   const cont = btn.parentElement;
-  const abierta = cont.querySelector(".lista-combo");
+  const sigR = cont.nextElementSibling; const abierta = sigR && sigR.classList.contains("lista-combo");
   cerrarCombos(); if (abierta) return;
   const lista = document.createElement("div"); lista.className = "lista-combo";
   const ps = db.plantillas.slice().sort((a,b) => a.nombre.localeCompare(b.nombre,"es"));
   if (!ps.length) { const b=document.createElement("button"); b.type="button"; b.disabled=true; b.textContent="(todavía no hay rutas; créalas en Datos)"; lista.appendChild(b); }
-  ps.forEach(p => { const b=document.createElement("button"); b.type="button"; b.textContent="🔁 "+p.nombre; b.onclick=()=>{ aplicarPlantilla(p); cerrarCombos(); }; lista.appendChild(b); });
-  cont.appendChild(lista);
+  ps.forEach(p => { const b=document.createElement("button"); b.type="button"; b.textContent="🔁 "+p.nombre; b.onclick=()=>{ aplicarPlantilla(p); cerrarCombos(); if ($("ruta-buscar")) $("ruta-buscar").value = ""; }; lista.appendChild(b); });
+  cont.after(lista);
 }
 function abrirCombo(btn){
   if (btn.dataset.combo === "rutas") return abrirRutas(btn);
@@ -1063,7 +1063,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v57 · 4 dic 18:38";
+const APP_VERSION = "v58 · 4 dic 18:41";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
@@ -1337,3 +1337,19 @@ setInterval(() => {
     if (o && ["historial","datos","ajustes"].includes(o.v) && Date.now() - o.t < 3*60*1000) ir(o.v);
   } catch(e) {}
 })();
+
+/* buscador de rutas habituales (pantalla DeCA): escribe y salen las rutas que coinciden */
+if ($("ruta-buscar")) $("ruta-buscar").addEventListener("input", () => {
+  const inp = $("ruta-buscar"), caja = inp.closest(".combo");
+  const sig = caja.nextElementSibling; if (sig && sig.classList.contains("lista-combo")) sig.remove();
+  const toks = normSug(inp.value).split(/\s+/).filter(Boolean); if (!toks.length) return;
+  const res = db.plantillas.filter(p => {
+    const pal = normSug(p.nombre).split(/[^a-z0-9]+/).filter(Boolean);
+    return toks.every(tk => pal.some(w => w.startsWith(tk)));
+  }).sort((x, y) => x.nombre.localeCompare(y.nombre, "es"));
+  cerrarCombos();
+  const lista = document.createElement("div"); lista.className = "lista-combo";
+  if (!res.length) { const b = document.createElement("button"); b.type = "button"; b.disabled = true; b.textContent = "(ninguna ruta coincide)"; lista.appendChild(b); }
+  res.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = "🔁 " + p.nombre; b.onclick = () => { aplicarPlantilla(p); cerrarCombos(); inp.value = ""; }; lista.appendChild(b); });
+  caja.after(lista);
+});
