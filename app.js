@@ -78,6 +78,7 @@ function ir(v){
   if (v==="datos") pintarDatos();
   if (v==="ajustes") pintarRegistro();
   window.scrollTo(0,0);
+  try { localStorage.setItem("gonpalu-vista", JSON.stringify({ v: (v==="firmar" ? "historial" : v), t: Date.now() })); } catch(e) {}
 }
 vistas.forEach(x => { const n = $("nav-"+x); if (n) n.onclick = () => ir(x); });
 $("cabecera").onclick = () => ir("nuevo");
@@ -826,11 +827,11 @@ function pintarHistorial(){
       };
     }
     acc.appendChild(bSub);
+    const bReusar = document.createElement("button"); bReusar.className = "mini"; bReusar.textContent = "↩️";
+    bReusar.title = "Repetir DeCA (usar como base para uno nuevo)";
+    bReusar.onclick = () => reusarEntrada(i);
+    acc.appendChild(bReusar);
     if (modoGestionHist) {
-      const bReusar = document.createElement("button"); bReusar.className = "mini"; bReusar.textContent = "↩️";
-      bReusar.title = "Reusar como base para uno nuevo";
-      bReusar.onclick = () => reusarEntrada(i);
-      acc.appendChild(bReusar);
       const bDel = document.createElement("button"); bDel.className = "borrar"; bDel.textContent = "✕";
       bDel.title = "Quitar del historial";
       bDel.onclick = () => {
@@ -1062,7 +1063,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v56 · 4 dic 16:27";
+const APP_VERSION = "v57 · 4 dic 18:38";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
@@ -1328,3 +1329,11 @@ setInterval(() => {
     if (!el.dataset.lim || !el.dataset.lim.startsWith(n + "|")) limitar5(el);
   });
 }, 300);
+
+/* al volver de ver/guardar un PDF (iOS recarga la app), volver a la pestaña donde estaba (si fue hace poco) */
+(function restaurarVista(){
+  try {
+    const o = JSON.parse(localStorage.getItem("gonpalu-vista") || "null");
+    if (o && ["historial","datos","ajustes"].includes(o.v) && Date.now() - o.t < 3*60*1000) ir(o.v);
+  } catch(e) {}
+})();
