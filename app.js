@@ -182,7 +182,7 @@ function nuevoEnvio(datos){
   div.innerHTML = `
     <h3>Envío  <button class="borrar" title="Quitar envío">✕</button></h3>
     <label>Fecha</label><input type="date" class="e-fecha" value="${hoyISO()}">
-    <label>Albarán</label><input class="e-albaran" inputmode="numeric" placeholder="14031226">
+    <label>Albarán</label><input class="e-albaran" placeholder="14031226 o ALB-123">
     <label class="con-sel">Origen <select class="sel-o sel-mini"></select></label><textarea class="e-origen" rows="2" placeholder="Empresa, dirección, población"></textarea>
     <label class="con-sel">Destino <select class="sel-d sel-mini"></select></label><textarea class="e-destino" rows="2" placeholder="Empresa, dirección, población"></textarea>
     <label>Mercancía</label><input class="e-mercancia" list="dl-merc" placeholder="Escribe o elige de la lista">
