@@ -170,7 +170,7 @@
 
     <h2>Envíos</h2>
     <div id="envios"></div>
-    <button class="boton boton-suave" id="btn-envio">＋ Añadir otro envío</button>
+    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="btn-envio" style="flex:1;margin-top:16px">＋ Añadir otro envío</button><button class="boton boton-suave boton-mini" id="btn-limpiar" style="flex:1;margin-top:16px">🧹 Limpiar formulario</button></div>
 
     <h2>Vehículo</h2>
     <div class="combo"><input id="vehiculo" placeholder="Matrícula (escribe o toca ▼)"><button type="button" class="btn-combo" data-combo="vehiculos">▼</button></div>
@@ -182,7 +182,6 @@
     <textarea id="observ-c" rows="2" placeholder="Opcional"></textarea>
 
     <button class="boton boton-principal" id="btn-generar">📄 Emitir DeCA</button>
-    <button class="boton boton-suave boton-mini" id="btn-limpiar">🧹 Limpiar formulario</button>
     <div id="estado"></div>
     <div id="qr-vista" class="oculto">
       <img id="qr-img" alt="QR del DeCA">
@@ -299,6 +298,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=50"></script>
+<script src="app.js?v=51"></script>
 </body>
 </html>
