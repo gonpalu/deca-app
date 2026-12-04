@@ -193,7 +193,7 @@ function nuevoEnvio(datos){
     <label>Mercancía</label><div class="combo"><input class="e-mercancia" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div>
     <div class="fila">
       <div><label>Cantidad *</label><input class="e-bultos" inputmode="numeric" placeholder="5"></div>
-      <div><label>Son *</label><div class="tipo"><button type="button" class="tipo-op sel" data-t="Bultos">Bultos</button><button type="button" class="tipo-op" data-t="Palés">Palés</button></div></div>
+      <div><label>Son *</label><div class="tipo"><button type="button" class="tipo-op sel" data-t="Bultos">Bultos</button><button type="button" class="tipo-op" data-t="Palets">Palets</button></div></div>
     </div>
     <div class="fila">
       <div><label>Peso (kg) *</label><input class="e-peso" inputmode="decimal" placeholder="1000"></div>
@@ -523,7 +523,7 @@ async function emitirDeca(){
     observT: $("observ-t").value.trim(),
     observC: $("observ-c").value.trim()
   };
-  // campos obligatorios: cargador, y por envío fecha, origen, destino, mercancía, cantidad (bultos/palés), peso y volumen. Albarán es opcional.
+  // campos obligatorios: cargador, y por envío fecha, origen, destino, mercancía, cantidad (bultos/palets), peso y volumen. Albarán es opcional.
   const faltan = [];
   if (!datos.cliente.nombre) faltan.push("Cargador contractual (nombre)");
   const filasEnvio = [...document.querySelectorAll(".envio")];
@@ -534,7 +534,7 @@ async function emitirDeca(){
   let primerMal = $("c-nombre").value.trim() ? null : $("c-nombre");
   revisar.forEach((d, i) => {
     const f = [];
-    [["e-fecha","fecha"],["e-origen","origen"],["e-destino","destino"],["e-mercancia","mercancía"],["e-bultos","cantidad de bultos/palés"],["e-peso","peso"],["e-vol","volumen"]].forEach(p => {
+    [["e-fecha","fecha"],["e-origen","origen"],["e-destino","destino"],["e-mercancia","mercancía"],["e-bultos","cantidad de bultos/palets"],["e-peso","peso"],["e-vol","volumen"]].forEach(p => {
       const el = d.querySelector("."+p[0]); const mal = !el.value.trim();
       marcar(el, mal); if (mal) { f.push(p[1]); if (!primerMal) primerMal = el; }
     });
@@ -880,7 +880,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v24 · 4 dic 09:05";
+const APP_VERSION = "v25 · 4 dic 09:10";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
