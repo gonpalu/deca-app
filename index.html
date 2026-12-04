@@ -213,17 +213,17 @@
     <button class="boton boton-suave boton-mini" id="btn-gestionar">✏️ Gestionar (borrar elementos)</button>
     <h2>Clientes</h2>
     <div class="nota">Se guardan solos al emitir; aquí puedes añadirlos o corregirlos a mano (el domicilio admite varias líneas).</div>
-    <div class="combo"><input id="nc-nombre" placeholder="Nombre"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div>
+    <input id="nc-nombre" placeholder="Nombre">
     <input id="nc-nif" placeholder="NIF">
     <textarea id="nc-dom" rows="2" placeholder="Domicilio (puedes usar varias líneas)"></textarea>
     <button class="boton boton-suave boton-mini" id="add-cliente">＋ Añadir cliente</button>
     <div id="lista-clientes"></div>
     <h2>Lugares (orígenes y destinos)</h2>
     <div class="nota">Una única libreta: cada lugar sirve tanto de origen como de destino.</div>
-    <div class="fila">
-      <div><div class="combo"><input id="nuevo-lugar" placeholder="Nuevo lugar (empresa, dirección, población)"><button type="button" class="btn-combo" data-combo="lugares">▼</button></div></div>
-      <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-lugar">＋</button></div>
-    </div>
+    <input id="nl-nombre" placeholder="Empresa o nombre del lugar">
+    <input id="nl-dir" placeholder="Dirección">
+    <input id="nl-pob" placeholder="Código postal y población">
+    <button class="boton boton-suave boton-mini" id="add-lugar">＋ Añadir lugar</button>
     <div id="lista-lugares"></div>
     <h2>Mercancías</h2>
     <div class="fila">
@@ -285,6 +285,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
