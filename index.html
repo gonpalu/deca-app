@@ -217,13 +217,13 @@
 
   <!-- DATOS -->
   <section id="vista-datos" class="oculto">
-    <button class="boton boton-suave boton-mini" id="btn-gestionar">✏️ Gestionar (borrar elementos)</button>
     <h2>Clientes</h2>
     <div class="nota">Se guardan solos al emitir; aquí puedes añadirlos o corregirlos a mano (el domicilio admite varias líneas).</div>
     <input id="nc-nombre" placeholder="Nombre">
     <input id="nc-nif" placeholder="NIF">
     <textarea id="nc-dom" rows="2" placeholder="Domicilio (puedes usar varias líneas)"></textarea>
-    <button class="boton boton-suave boton-mini" id="add-cliente">＋ Añadir cliente</button>
+    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="add-cliente" style="flex:1">＋ Añadir cliente</button><button class="boton boton-suave boton-mini" id="cancel-cliente" style="flex:1">✖ Salir sin guardar</button></div>
+    <button class="boton boton-suave boton-mini" id="gest-lista-clientes">✏️ Gestionar (borrar)</button>
     <div id="lista-clientes"></div>
     <h2>Lugares (orígenes y destinos)</h2>
     <div class="nota">Una única libreta: cada lugar sirve tanto de origen como de destino.</div>
@@ -231,13 +231,15 @@
     <input id="nl-nombre" placeholder="Empresa o nombre del lugar">
     <input id="nl-dir" placeholder="Dirección">
     <input id="nl-pob" placeholder="Código postal y población">
-    <button class="boton boton-suave boton-mini" id="add-lugar">＋ Añadir lugar</button>
+    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="add-lugar" style="flex:1">＋ Añadir lugar</button><button class="boton boton-suave boton-mini" id="cancel-lugar" style="flex:1">✖ Salir sin guardar</button></div>
+    <button class="boton boton-suave boton-mini" id="gest-lista-lugares">✏️ Gestionar (borrar)</button>
     <div id="lista-lugares"></div>
     <h2>Mercancías</h2>
     <div class="fila">
       <div><div class="combo"><input id="nueva-mercancia" placeholder="Nueva mercancía"><button type="button" class="btn-combo" data-combo="mercancias">▼</button></div></div>
       <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-mercancia">＋</button></div>
     </div>
+    <button class="boton boton-suave boton-mini" id="gest-lista-mercancias">✏️ Gestionar (borrar)</button>
     <div id="lista-mercancias"></div>
     <h2>Vehículos</h2>
     <div class="nota">Las matrículas que usas; al emitir puedes elegir una o escribir otra.</div>
@@ -245,6 +247,7 @@
       <div><div class="combo"><input id="nuevo-vehiculo" placeholder="Nueva matrícula"><button type="button" class="btn-combo" data-combo="vehiculos">▼</button></div></div>
       <div style="flex:0 0 auto"><button class="boton boton-suave boton-mini" id="add-vehiculo">＋</button></div>
     </div>
+    <button class="boton boton-suave boton-mini" id="gest-lista-vehiculos">✏️ Gestionar (borrar)</button>
     <div id="lista-vehiculos"></div>
     <h2>Rutas habituales</h2>
     <div class="nota">Para los DeCAs recurrentes: un toque en la pantalla principal rellena cliente, origen, destino y mercancía de golpe.</div>
@@ -258,7 +261,8 @@
       <div><input id="p-bultos" placeholder="Bultos (opc.)"></div>
       <div><input id="p-vol" inputmode="decimal" placeholder="Vol. m³ (opc.)"></div>
     </div>
-    <button class="boton boton-suave boton-mini" id="add-plantilla">＋ Añadir ruta</button>
+    <div style="display:flex;gap:10px"><button class="boton boton-suave boton-mini" id="add-plantilla" style="flex:1">＋ Añadir ruta</button><button class="boton boton-suave boton-mini" id="cancel-plantilla" style="flex:1">✖ Salir sin guardar</button></div>
+    <button class="boton boton-suave boton-mini" id="gest-lista-plantillas">✏️ Gestionar (borrar)</button>
     <div id="lista-plantillas"></div>
   </section>
 
@@ -298,6 +302,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=51"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>
