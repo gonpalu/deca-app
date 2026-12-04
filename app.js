@@ -37,6 +37,7 @@ const DEF = {
 };
 
 let db = cargar();
+["clientes","lugares","mercancias","vehiculos","plantillas","historial"].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
 function cargar(){
   try {
     const d = JSON.parse(localStorage.getItem(LS));
@@ -954,7 +955,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v29 · 4 dic 09:15";
+const APP_VERSION = "v30 · 4 dic 09:20";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
