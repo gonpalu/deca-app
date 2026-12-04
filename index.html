@@ -44,6 +44,8 @@
   select.selector{margin:0 0 10px; color:var(--texto);}
   select.sel-mini{width:auto; max-width:60%; padding:6px 8px; margin:0 0 0 auto; font-size:14px; background:var(--caja);}
   label.con-sel{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  details.detalles-cliente{margin:0 0 10px;}
+  details.detalles-cliente summary{cursor:pointer; color:var(--suave,#9aa); font-size:14px; padding:6px 0;}
   input:focus,select:focus,textarea:focus{outline:none; border-color:var(--azul2);}
   /* iOS: el input date nativo sale más alto y centrado; igualarlo al resto */
   input[type="date"]{
@@ -131,18 +133,21 @@
 
   <!-- NUEVO DECA -->
   <section id="vista-nuevo">
+    <select id="sel-plantillas" class="selector"></select>
     <h2>Cargador contractual</h2>
     <div class="fila">
       <div><label>Nombre</label><input id="c-nombre" list="dl-clientes" placeholder="Escribe o elige de la lista"></div>
     </div>
-    <div class="fila">
-      <div><label>NIF</label><input id="c-nif" placeholder="B61588026"></div>
-    </div>
-    <label>Domicilio</label>
-    <textarea id="c-dom" rows="2" placeholder="Ricardo de la Cierva, 28-30, 08635..."></textarea>
+    <details class="detalles-cliente">
+      <summary>➕ NIF y domicilio (solo si es un cliente nuevo)</summary>
+      <div class="fila">
+        <div><label>NIF</label><input id="c-nif" placeholder="B61588026"></div>
+      </div>
+      <label>Domicilio</label>
+      <textarea id="c-dom" rows="2" placeholder="Ricardo de la Cierva, 28-30, 08635..."></textarea>
+    </details>
 
     <h2>Envíos</h2>
-    <select id="sel-plantillas" class="selector"></select>
     <div id="envios"></div>
     <button class="boton boton-suave" id="btn-envio">＋ Añadir otro envío</button>
 
