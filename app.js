@@ -591,7 +591,7 @@ function programarAviso(av){
 document.addEventListener("visibilitychange", () => { if (!document.hidden && avisoPend) setTimeout(mostrarAviso, 300); });
 window.addEventListener("pageshow", () => { if (avisoPend) setTimeout(mostrarAviso, 300); });
 $("aviso-ok").onclick = () => $("aviso-modal").classList.add("oculto");
-$("btn-borrar-registro").onclick = () => { if (confirm("¿Borrar el registro de eventos?")) { db.eventos = []; guardar(); pintarRegistro(); } };
+if ($("btn-borrar-registro")) $("btn-borrar-registro").onclick = () => { if (confirm("¿Borrar el registro de eventos?")) { db.eventos = []; guardar(); pintarRegistro(); } };
 
 /* ---------- modificar un DeCA emitido (mismo QR) ---------- */
 let modificando = null; // {i, filename, url, original}
@@ -1050,9 +1050,9 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v49 · 4 dic 13:10";
-document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
-const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
+const APP_VERSION = "v50 · 4 dic 13:25";
+document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
+const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
 /* ---------- actualización automática de la app ---------- */
 if ("serviceWorker" in navigator) {
@@ -1101,7 +1101,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) rein
 setInterval(() => { if (listaPendientes().length) reintentarPendientes(false); }, 15000);
 
 /* ---------- forzar actualización ---------- */
-$("btn-actualizar").onclick = async () => {
+if ($("btn-actualizar")) $("btn-actualizar").onclick = async () => {
   $("btn-actualizar").textContent = "⏳ Actualizando…";
   try {
     if ("serviceWorker" in navigator) {
