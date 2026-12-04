@@ -222,7 +222,7 @@ $("btn-envio").onclick = () => nuevoEnvio();
 
 function leerEnvios(){
   return [...document.querySelectorAll(".envio")].map(d => ({
-    fecha: d.querySelector(".e-fecha").value || hoyISO(),
+    fecha: d.querySelector(".e-fecha").value,
     albaran: d.querySelector(".e-albaran").value.trim(),
     origen: d.querySelector(".e-origen").value.trim(),
     destino: d.querySelector(".e-destino").value.trim(),
@@ -518,32 +518,32 @@ $("btn-generar").onclick = async () => {
 async function emitirDeca(){
   const datos = {
     cliente: { nombre: $("c-nombre").value.trim(), nif: $("c-nif").value.trim(), domicilio: $("c-dom").value.trim() },
-    envios: leerEnvios().filter(e => e.origen || e.destino || e.mercancia),
+    envios: leerEnvios().filter(e => e.origen || e.destino || e.mercancia || e.peso || e.bultos || e.vol || e.albaran),
     vehiculo: $("vehiculo").value.trim(),
     observT: $("observ-t").value.trim(),
     observC: $("observ-c").value.trim()
   };
-  if (!datos.cliente.nombre) { estado("aviso","Falta el nombre del cargador contractual."); return; }
-  if (!datos.envios.length || !datos.envios[0].origen || !datos.envios[0].destino) {
-    estado("aviso","Falta el origen o el destino del envío."); return;
-  }
-
-  // datos obligatorios por envío: cantidad (bultos/palés), peso y volumen (albarán es opcional)
+  // campos obligatorios: cargador, y por envío fecha, origen, destino, mercancía, cantidad (bultos/palés), peso y volumen. Albarán es opcional.
   const faltan = [];
-  datos.envios.forEach((e, i) => {
+  if (!datos.cliente.nombre) faltan.push("Cargador contractual (nombre)");
+  const filasEnvio = [...document.querySelectorAll(".envio")];
+  const marcar = (el, mal) => { el.style.borderColor = mal ? "#c05555" : ""; };
+  marcar($("c-nombre"), !datos.cliente.nombre);
+  const usados = filasEnvio.filter(d => ["e-origen","e-destino","e-mercancia","e-peso","e-bultos","e-vol","e-albaran"].some(c => d.querySelector("."+c).value.trim()));
+  const revisar = usados.length ? usados : filasEnvio.slice(0,1);
+  let primerMal = $("c-nombre").value.trim() ? null : $("c-nombre");
+  revisar.forEach((d, i) => {
     const f = [];
-    if (!e.bultos) f.push("cantidad de bultos/palés");
-    if (!e.peso) f.push("peso");
-    if (!e.vol) f.push("volumen");
-    if (f.length) faltan.push((datos.envios.length > 1 ? "Envío " + (i+1) + ": " : "") + f.join(", "));
+    [["e-fecha","fecha"],["e-origen","origen"],["e-destino","destino"],["e-mercancia","mercancía"],["e-bultos","cantidad de bultos/palés"],["e-peso","peso"],["e-vol","volumen"]].forEach(p => {
+      const el = d.querySelector("."+p[0]); const mal = !el.value.trim();
+      marcar(el, mal); if (mal) { f.push(p[1]); if (!primerMal) primerMal = el; }
+    });
+    if (f.length) faltan.push((revisar.length > 1 ? "Envío " + (i+1) + ": " : "") + f.join(", "));
   });
-  document.querySelectorAll(".envio").forEach(d => {
-    ["e-bultos","e-peso","e-vol"].forEach(c => { const el = d.querySelector("."+c); el.style.borderColor = el.value.trim() ? "" : "#c05555"; });
-  });
+  filasEnvio.filter(d => !revisar.includes(d)).forEach(d => d.querySelectorAll(".e-fecha,.e-origen,.e-destino,.e-mercancia,.e-bultos,.e-peso,.e-vol").forEach(el => marcar(el, false)));
   if (faltan.length) {
-    estado("error","⚠️ <strong>Faltan datos, no se ha emitido:</strong><br>" + faltan.join("<br>"));
-    const mal = [...document.querySelectorAll(".e-bultos,.e-peso,.e-vol")].find(el => !el.value.trim());
-    if (mal) mal.scrollIntoView({ behavior:"smooth", block:"center" });
+    estado("error","⚠️ <strong>Faltan datos obligatorios, no se ha emitido:</strong><br>" + faltan.join("<br>"));
+    if (primerMal) primerMal.scrollIntoView({ behavior:"smooth", block:"center" });
     return;
   }
 
@@ -880,7 +880,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v23 · 4 dic 09:00";
+const APP_VERSION = "v24 · 4 dic 09:05";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
