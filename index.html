@@ -24,7 +24,7 @@
     padding-bottom:90px;
   }
   header{
-    background:var(--azul); color:#fff; padding:10px 16px;
+    background:var(--azul); color:#fff; padding:10px 16px; padding-top:calc(10px + env(safe-area-inset-top, 0px));
     font-size:22px; font-weight:700; position:sticky; top:0; z-index:10;
     display:flex; align-items:center; justify-content:center; gap:10px;
   }
@@ -142,11 +142,13 @@
   #qr-vista{text-align:center; background:#fff; border-radius:14px; padding:10px; margin-top:14px;}
   #qr-vista img{width:160px; height:160px;}
   html,body{touch-action:pan-x pan-y; -webkit-text-size-adjust:100%;}
+  textarea{overflow:hidden; resize:none;}
+  #registro-eventos{overflow:auto;}
 </style>
 </head>
 <body>
 <header id="cabecera" title="Ir al inicio" style="cursor:pointer"><span class="logo-badge"><img id="logo-img" alt="Gonpalu"></span><span>Gonpalu · DeCAs</span><span style="margin-left:auto;font-size:20px">🏠</span></header>
-<div id="banner-pend" class="oculto" style="position:sticky;top:0;z-index:50;background:#7a1f1f;color:#fff;border:3px solid #ff6b6b;padding:14px;gap:10px;align-items:center;font-size:18px;font-weight:700"><span id="banner-txt" style="flex:1"></span><button id="banner-btn" style="font-size:18px;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#7a1f1f;font-weight:800">⬆️ Subir ahora</button></div>
+<div id="banner-pend" class="oculto" style="position:sticky;top:0;z-index:50;background:#7a1f1f;color:#fff;border:3px solid #ff6b6b;padding:14px; padding-top:calc(14px + env(safe-area-inset-top, 0px));gap:10px;align-items:center;font-size:18px;font-weight:700"><span id="banner-txt" style="flex:1"></span><button id="banner-btn" style="font-size:18px;padding:12px 14px;border-radius:12px;border:0;background:#fff;color:#7a1f1f;font-weight:800">⬆️ Subir ahora</button></div>
 <main>
 
   <!-- NUEVO DECA -->
@@ -300,6 +302,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
