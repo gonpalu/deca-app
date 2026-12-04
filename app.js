@@ -519,7 +519,7 @@ let modificando = null; // {i, filename, url, original}
 function recortar(v){ v = String(v == null ? "" : v).replace(/\s*\n\s*/g, ", ").trim(); return v ? (v.length > 45 ? v.slice(0,42) + "…" : v) : "(vacío)"; }
 function calcularCambios(o, n){
   const c = [];
-  const cmp = (et, a1, b1) => { if (String(a1 == null ? "" : a1).trim() !== String(b1 == null ? "" : b1).trim()) c.push(et + ": " + recortar(a1) + " → " + recortar(b1)); };
+  const cmp = (et, a1, b1) => { if (String(a1 == null ? "" : a1).trim() !== String(b1 == null ? "" : b1).trim()) c.push(et + ": de " + recortar(a1) + " a " + recortar(b1)); };
   cmp("Cargador", o.cliente.nombre, n.cliente.nombre);
   cmp("NIF del cargador", o.cliente.nif, n.cliente.nif);
   cmp("Domicilio del cargador", o.cliente.domicilio, n.cliente.domicilio);
@@ -942,7 +942,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v27 · 4 dic 09:25";
+const APP_VERSION = "v28 · 4 dic 09:10";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
