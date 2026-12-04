@@ -277,6 +277,11 @@
     <h2>Registro de eventos</h2>
     <textarea id="registro-eventos" rows="8" readonly style="font-size:13px"></textarea>
     <button class="boton boton-suave boton-mini" id="btn-borrar-registro">🗑 Borrar registro</button>
+    <h3 style="margin-top:18px">Copia de seguridad</h3>
+    <p style="font-size:14px">Guarda una copia de todos tus datos (historial, clientes, lugares, llave) en Archivos. Si algún día se borra la app, la restauras aquí.</p>
+    <button class="boton boton-principal" id="btn-backup">💾 Guardar copia de seguridad</button>
+    <label class="boton" id="lbl-restore" style="display:block;text-align:center;margin-top:10px">📥 Restaurar copia<input type="file" id="file-restore" accept=".json,application/json,text/plain" style="display:none"></label>
+    <div id="backup-estado" style="margin-top:8px;font-size:14px"></div>
     <button class="boton boton-principal" id="btn-actualizar" style="margin-top:18px">🔄 Actualizar app</button>
     <div class="nota" id="version-app" style="margin-top:18px; text-align:center; opacity:.6"></div>
   </section>
@@ -292,6 +297,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
