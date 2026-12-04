@@ -791,7 +791,7 @@ function pintarHistorial(){
     const bMod = document.createElement("button"); bMod.className = "mini"; bMod.textContent = "✏️ Modificar";
     bMod.title = "Modificar este DeCA (mismo QR)";
     bMod.onclick = () => { if (confirm("¿Modificar " + h.filename + "?\n\nSe mantiene el mismo QR, se sobrescribe el PDF subido y se añade una línea roja con los datos que cambies.")) modificarEntrada(i); };
-    acc.appendChild(bPdf); acc.appendChild(bFirmar); acc.appendChild(bMod);
+    acc.appendChild(bPdf); if (!h.firma) acc.appendChild(bFirmar); acc.appendChild(bMod);
     if (h.firma) {
       const bFirmado = document.createElement("button"); bFirmado.className = "mini ok"; bFirmado.textContent = "📄✍️";
       bFirmado.title = "Comprobante firmado";
@@ -811,7 +811,7 @@ function pintarHistorial(){
       acc.appendChild(bFirmado);
     }
     const bSub = document.createElement("button");
-    if (h.subido) { bSub.className = "mini ok"; bSub.textContent = "✅"; bSub.title = "Subido a GitHub"; }
+    if (h.subido) { bSub.className = "mini ok"; bSub.textContent = "✅"; bSub.title = "Abrir la copia en la nube"; bSub.onclick = () => { window.open(h.url, "_blank"); }; }
     else {
       bSub.className = "mini subir"; bSub.textContent = "⬆️ Subir";
       bSub.onclick = async () => {
@@ -867,6 +867,7 @@ let firmaIdx = null;
 function abrirFirma(i){
   firmaIdx = i;
   const h = db.historial[i];
+  if (h.firma) return;
   $("firmar-deca-nombre").textContent = h.filename + " · " + fmtFecha(h.fechaISO) + " · " + h.cliente;
   $("estado-firma").className = ""; $("estado-firma").textContent = "";
   if (h.firma) $("f-nombre").value = h.firma.nombre || "";
@@ -1049,7 +1050,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v47 · 4 dic 12:45";
+const APP_VERSION = "v48 · 4 dic 13:00";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Versión " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Versión " + APP_VERSION;
 
