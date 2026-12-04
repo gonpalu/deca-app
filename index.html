@@ -154,7 +154,7 @@
   <!-- NUEVO DECA -->
   <section id="vista-nuevo">
     <div id="banner-mod" class="oculto" style="background:#15332f;border:3px solid var(--btn);color:#bff3ec;padding:12px;border-radius:12px;margin-bottom:10px;font-weight:700"><div id="banner-mod-txt" style="margin-bottom:8px"></div><label style="color:#bff3ec;display:block;margin-bottom:4px">Motivo de la modificación * (obligatorio)</label><textarea id="mod-motivo" rows="2" placeholder="Ej.: el peso real es 1250 kg" style="width:100%;margin-bottom:8px;font-weight:400"></textarea><button type="button" class="boton boton-suave boton-mini" id="btn-cancelar-mod">✖ Cancelar modificación</button></div>
-    <div class="combo-rutas"><button type="button" class="btn-combo btn-rutas" data-combo="rutas">🔁 Rutas habituales ▼</button></div>
+    <div class="combo" style="margin-bottom:10px"><input id="ruta-buscar" placeholder="🔁 Rutas habituales (escribe o toca ▼)" autocomplete="off"><button type="button" class="btn-combo" data-combo="rutas">▼</button></div>
     <h2>Cargador contractual</h2>
     <div class="fila">
       <div><label>Nombre</label><div class="combo"><input id="c-nombre" placeholder="Escribe o toca ▼ para elegir"><button type="button" class="btn-combo" data-combo="clientes">▼</button></div></div>
@@ -303,6 +303,6 @@
 <script src="logo-data.js?v=9"></script>
 <script src="jspdf.umd.min.js?v=9"></script>
 <script src="qrcode.js?v=9"></script>
-<script src="app.js?v=57"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>
