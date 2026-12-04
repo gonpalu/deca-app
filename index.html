@@ -42,6 +42,8 @@
   }
   input::placeholder,textarea::placeholder{color:#6b7683;}
   select.selector{margin:0 0 10px; color:var(--texto);}
+  select.sel-mini{width:auto; max-width:60%; padding:6px 8px; margin:0 0 0 auto; font-size:14px; background:var(--caja);}
+  label.con-sel{display:flex; align-items:center; justify-content:space-between; gap:8px;}
   input:focus,select:focus,textarea:focus{outline:none; border-color:var(--azul2);}
   /* iOS: el input date nativo sale más alto y centrado; igualarlo al resto */
   input[type="date"]{
@@ -130,9 +132,8 @@
   <!-- NUEVO DECA -->
   <section id="vista-nuevo">
     <h2>Cargador contractual</h2>
-    <select id="sel-clientes" class="selector"></select>
     <div class="fila">
-      <div><label>Nombre</label><input id="c-nombre" placeholder="Bcn New Logistics SL"></div>
+      <div><label>Nombre</label><input id="c-nombre" list="dl-clientes" placeholder="Escribe o elige de la lista"></div>
     </div>
     <div class="fila">
       <div><label>NIF</label><input id="c-nif" placeholder="B61588026"></div>
@@ -146,8 +147,7 @@
     <button class="boton boton-suave" id="btn-envio">＋ Añadir otro envío</button>
 
     <h2>Vehículo</h2>
-    <select id="sel-vehiculos" class="selector"></select>
-    <input id="vehiculo" placeholder="Matrícula">
+    <input id="vehiculo" list="dl-vehiculos" placeholder="Matrícula (escribe o elige)">
 
     <h2>Observaciones</h2>
     <label>Del transportista</label>
@@ -255,6 +255,10 @@
     <div class="nota" id="guardado-ok"></div>
   </section>
 
+<datalist id="dl-clientes"></datalist>
+<datalist id="dl-vehiculos"></datalist>
+<datalist id="dl-merc"></datalist>
+<datalist id="dl-lugares"></datalist>
 </main>
 <nav>
   <button id="nav-nuevo" class="activo"><span class="ico">🚛</span>DeCA</button>
@@ -262,9 +266,9 @@
   <button id="nav-datos"><span class="ico">📇</span>Datos</button>
   <button id="nav-ajustes"><span class="ico">⚙️</span>Ajustes</button>
 </nav>
-<script src="logo-data.js?v=3"></script>
-<script src="jspdf.umd.min.js?v=3"></script>
-<script src="qrcode.js?v=3"></script>
-<script src="app.js?v=7"></script>
+<script src="logo-data.js?v=4"></script>
+<script src="jspdf.umd.min.js?v=4"></script>
+<script src="qrcode.js?v=4"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
