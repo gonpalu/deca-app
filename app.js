@@ -636,6 +636,56 @@ function modificarEntrada(i){
   estado("aviso","✏️ Cambia lo que haga falta y pulsa <strong>Guardar modificación</strong>. Se mantiene el mismo QR y el PDF lleva una línea roja con lo que has cambiado.");
 }
 
+/* ---------- confirmación para guardar datos nuevos (cliente, lugares, mercancía) ---------- */
+function datosNuevos(datos){
+  const n = [];
+  if (datos.cliente.nombre && !db.clientes.some(c => c.nombre === datos.cliente.nombre))
+    n.push({ tipo:"cliente", etiqueta:"Cliente", valor:datos.cliente.nombre });
+  const vistos = new Set();
+  datos.envios.forEach(e => {
+    [["origen","Origen"],["destino","Destino"]].forEach(p => {
+      const v = (e[p[0]] || "").trim();
+      if (v && !db.lugares.includes(v) && !vistos.has("L" + v)) { vistos.add("L" + v); n.push({ tipo:"lugar", etiqueta:p[1], valor:v }); }
+    });
+    const m = (e.mercancia || "").trim();
+    if (m && !db.mercancias.includes(m) && !vistos.has("M" + m)) { vistos.add("M" + m); n.push({ tipo:"mercancia", etiqueta:"Mercancía", valor:m }); }
+  });
+  return n;
+}
+function confirmarGuardado(nuevos){
+  return new Promise(res => {
+    const m = $("guardar-modal"), lista = $("guardar-lista");
+    lista.innerHTML = "";
+    nuevos.forEach((n, i) => {
+      const lab = document.createElement("label");
+      lab.className = "guardar-fila";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = true; cb.dataset.i = i;
+      const txt = document.createElement("span");
+      const b = document.createElement("strong"); b.textContent = n.etiqueta + ": ";
+      txt.appendChild(b);
+      txt.appendChild(document.createTextNode(n.valor));
+      lab.appendChild(cb); lab.appendChild(txt);
+      lista.appendChild(lab);
+    });
+    const checks = () => [...lista.querySelectorAll("input[type=checkbox]")];
+    $("guardar-todos").onclick = () => checks().forEach(c => c.checked = true);
+    $("guardar-ninguno").onclick = () => checks().forEach(c => c.checked = false);
+    $("guardar-ok").onclick = () => {
+      m.classList.add("oculto");
+      res(checks().filter(c => c.checked).map(c => nuevos[+c.dataset.i]));
+    };
+    m.classList.remove("oculto");
+  });
+}
+function aplicarGuardado(sel, datos){
+  sel.forEach(n => {
+    if (n.tipo === "cliente") db.clientes.push(datos.cliente);
+    else if (n.tipo === "lugar") { db.lugares.push(n.valor); db.alias[n.valor] = aliasAuto(n.valor); }
+    else if (n.tipo === "mercancia") db.mercancias.push(n.valor);
+  });
+}
+
 /* ---------- generar ---------- */
 let ultimo = null; // {file, url, filename}
 let emitiendo = false;
@@ -702,14 +752,13 @@ async function emitirDeca(){
   if (esMod) { entrada = hMod; entrada.datos = datos; entrada.cliente = datos.cliente.nombre; entrada.subido = false; }
   else { entrada = { filename, url, fechaISO: hoyISO(), cliente: datos.cliente.nombre, subido: false, datos }; db.historial.unshift(entrada); }
 
-  // aprender cliente / textos nuevos
-  if (datos.cliente.nombre && !db.clientes.some(c => c.nombre === datos.cliente.nombre))
-    db.clientes.push(datos.cliente);
-  datos.envios.forEach(e => {
-    if (e.origen && !db.lugares.includes(e.origen)) { db.lugares.push(e.origen); db.alias[e.origen] = aliasAuto(e.origen); }
-    if (e.destino && !db.lugares.includes(e.destino)) { db.lugares.push(e.destino); db.alias[e.destino] = aliasAuto(e.destino); }
-    if (e.mercancia && !db.mercancias.includes(e.mercancia)) db.mercancias.push(e.mercancia);
-  });
+  // aprender datos nuevos SOLO tras confirmar en la pantalla emergente
+  const nuevos = datosNuevos(datos);
+  if (nuevos.length) {
+    const sel = await confirmarGuardado(nuevos);
+    aplicarGuardado(sel, datos);
+    logEvento("Datos nuevos guardados en las libretas: " + sel.length + " de " + nuevos.length);
+  }
   if (datos.vehiculo && !db.vehiculos.includes(datos.vehiculo)) db.vehiculos.push(datos.vehiculo);
 
   ultimo = { filename, url, datos };
@@ -1063,7 +1112,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v58 · 4 dic 18:41";
+const APP_VERSION = "v59 · 5 dic 12:57";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
