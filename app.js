@@ -636,6 +636,33 @@ function modificarEntrada(i){
   estado("aviso","✏️ Cambia lo que haga falta y pulsa <strong>Guardar modificación</strong>. Se mantiene el mismo QR y el PDF lleva una línea roja con lo que has cambiado.");
 }
 
+/* ---------- visor de DeCAs (ver en pantalla, sin descargar) ---------- */
+let visorBlob = null;
+function abrirVisor(i){
+  const h = db.historial[i]; if (!h || !h.datos) return;
+  try {
+    const doc = construirPDF(h.datos, h.url, qrDataURL(h.url, 5));
+    if (visorBlob) { URL.revokeObjectURL(visorBlob); visorBlob = null; }
+    visorBlob = doc.output("bloburl");
+    $("visor-titulo").textContent = "👁️ " + h.filename;
+    $("visor-frame").src = visorBlob;
+    const bNube = $("visor-nube");
+    if (h.subido && h.url) { bNube.classList.remove("oculto"); bNube.onclick = () => window.open(h.url, "_blank"); }
+    else bNube.classList.add("oculto");
+    $("visor-modal").classList.remove("oculto");
+  } catch(e) { alert("No se pudo abrir el visor. Prueba con 📄 PDF."); }
+}
+function cerrarVisor(){
+  $("visor-modal").classList.add("oculto");
+  $("visor-frame").src = "about:blank";
+  if (visorBlob) { URL.revokeObjectURL(visorBlob); visorBlob = null; }
+}
+if ($("visor-cerrar")) {
+  $("visor-cerrar").onclick = cerrarVisor;
+  $("visor-modal").onclick = (e) => { if (e.target === $("visor-modal")) cerrarVisor(); };
+  $("visor-pestana").onclick = () => { if (visorBlob) window.open(visorBlob, "_blank"); };
+}
+
 /* ---------- confirmación para guardar datos nuevos (cliente, lugares, mercancía) ---------- */
 function datosNuevos(datos){
   const n = [];
@@ -833,6 +860,11 @@ function pintarHistorial(){
     info.innerHTML = `<div class="nombre">${h.filename}</div>
       <div class="detalle">${fmtFecha(h.fechaISO)} · ${h.cliente}${h.firma ? " · ✍️ firmado" : ""}</div>`;
     const acc = document.createElement("div"); acc.className = "acciones";
+    info.style.cursor = "pointer"; info.title = "Toca para ver el DeCA";
+    info.onclick = () => abrirVisor(i);
+    const bVer = document.createElement("button"); bVer.className = "mini ok"; bVer.textContent = "👁️ Ver";
+    bVer.title = "Ver el DeCA en pantalla";
+    bVer.onclick = () => abrirVisor(i);
     const bPdf = document.createElement("button"); bPdf.className = "mini"; bPdf.textContent = "📄 PDF";
     bPdf.onclick = () => construirPDF(h.datos, h.url, qrDataURL(h.url, 5)).save(h.filename);
     const bFirmar = document.createElement("button"); bFirmar.className = "mini"; bFirmar.textContent = "✍️";
@@ -841,7 +873,7 @@ function pintarHistorial(){
     const bMod = document.createElement("button"); bMod.className = "mini"; bMod.textContent = "✏️ Modificar";
     bMod.title = "Modificar este DeCA (mismo QR)";
     bMod.onclick = () => { if (confirm("¿Modificar " + h.filename + "?\n\nSe mantiene el mismo QR, se sobrescribe el PDF subido y se añade una línea roja con los datos que cambies.")) modificarEntrada(i); };
-    acc.appendChild(bPdf); if (!h.firma) acc.appendChild(bFirmar); acc.appendChild(bMod);
+    acc.appendChild(bVer); acc.appendChild(bPdf); if (!h.firma) acc.appendChild(bFirmar); acc.appendChild(bMod);
     if (h.firma) {
       const bFirmado = document.createElement("button"); bFirmado.className = "mini ok"; bFirmado.textContent = "📄✍️";
       bFirmado.title = "Comprobante firmado";
@@ -1112,7 +1144,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v59 · 5 dic 12:57";
+const APP_VERSION = "v60 · 11 dic 22:50";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
