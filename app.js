@@ -1446,7 +1446,7 @@ function ddPalOida(t, w){
 /* puntúa cuánto coincide un nombre conocido (cliente, lugar, mercancía) con el texto */
 function ddScore(t, nombre){
   const n = ddNorm(nombre);
-  const ws = n.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w));
+  const ws = [...new Set(n.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w)))];
   const full = n.length > 2 && t.indexOf(n) >= 0;
   if (!ws.length) return { m: full ? 1 : 0, tot: 1, full };
   let m = 0; ws.forEach(w => { if (ddPalOida(t, w)) m++; });
@@ -1532,7 +1532,7 @@ function ddInterpretar(orig, hoy){
     r.cliente = elegidoC.n; r.ok.cliente = true;
     const nc = ddNorm(r.cliente);
     if (t.indexOf(nc) >= 0) t = t.replace(nc, " ").replace(/\s+/g, " ").trim();
-    else { const w0 = nc.split(/[^a-z0-9]+/).filter(w => w.length >= 4)[0]; if (w0) t = t.split(" ").filter(x => x !== w0).join(" "); }
+    else { const wsc = new Set(nc.split(/[^a-z0-9]+/).filter(w => w.length >= 4)); t = t.split(" ").filter(x => !wsc.has(x)).join(" "); }
   }
   else if (elegidoC && elegidoC.duda) { r.dudas.cliente = "¿Cuál de estos cargadores? " + elegidoC.duda.join(" / "); }
   else {
