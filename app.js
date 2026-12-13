@@ -1444,11 +1444,21 @@ function ddPalOida(t, w){
   return false;
 }
 /* puntúa cuánto coincide un nombre conocido (cliente, lugar, mercancía) con el texto */
-function ddCoincide(t, nombre){
-  const ws = ddNorm(nombre).split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w));
-  if (!ws.length) return 0;
-  let n = 0; ws.forEach(w => { if (ddPalOida(t, w)) n++; });
-  return n === ws.length ? ws.length : (n > 0 ? n / 10 : 0);
+function ddScore(t, nombre){
+  const n = ddNorm(nombre);
+  const ws = n.split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w));
+  const full = n.length > 2 && t.indexOf(n) >= 0;
+  if (!ws.length) return { m: full ? 1 : 0, tot: 1, full };
+  let m = 0; ws.forEach(w => { if (ddPalOida(t, w)) m++; });
+  return { m, tot: ws.length, full };
+}
+/* el mejor candidato de una lista; empate = duda (devuelve lista de nombres) */
+function ddElegir(t, items, nombreDe){
+  const cands = items.map(it => ({ it, n: nombreDe(it), s: ddScore(t, nombreDe(it)) })).filter(c => c.s.full || c.s.m >= 1);
+  if (!cands.length) return null;
+  cands.sort((x, y) => (y.s.full - x.s.full) || (y.s.m - x.s.m));
+  if (cands.length > 1 && !cands[0].s.full && cands[0].s.m === cands[1].s.m && cands[0].s.m < 2) return { duda: cands.slice(0, 4).map(c => c.n) };
+  return { v: cands[0].it, n: cands[0].n };
 }
 function ddCapital(s){ s = s.trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
@@ -1517,10 +1527,14 @@ function ddInterpretar(orig, hoy){
   }
 
   // CLIENTE (cargador): lista conocida, si no "para X"
-  const nombresC = db.clientes.map(c => c.nombre);
-  let mejor = null, mejorP = 0;
-  nombresC.forEach(n => { const p = ddCoincide(t, n); if (p > mejorP) { mejorP = p; mejor = n; } });
-  if (mejor && mejorP >= 1) { r.cliente = mejor; r.ok.cliente = true; t = t.replace(ddNorm(mejor).split(" ")[0], " ").replace(/\s+/g," ").trim(); }
+  const elegidoC = ddElegir(t, db.clientes, c => c.nombre);
+  if (elegidoC && elegidoC.v) {
+    r.cliente = elegidoC.n; r.ok.cliente = true;
+    const nc = ddNorm(r.cliente);
+    if (t.indexOf(nc) >= 0) t = t.replace(nc, " ").replace(/\s+/g, " ").trim();
+    else { const w0 = nc.split(/[^a-z0-9]+/).filter(w => w.length >= 4)[0]; if (w0) t = t.split(" ").filter(x => x !== w0).join(" "); }
+  }
+  else if (elegidoC && elegidoC.duda) { r.dudas.cliente = "¿Cuál de estos cargadores? " + elegidoC.duda.join(" / "); }
   else {
     m = t.match(/\bpara ([a-z][a-z ]*?)(?= (?:de|desde|con|hoy|manana|pasado|el|a las|para el|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b| \d|$)/);
     if (m && m[1].trim().length >= 3) { r.clienteNuevo = ddCapital(m[1].trim()); r.dudas.cliente = "«" + r.clienteNuevo + "» no está en tus clientes. Lo pongo como nuevo: revisa el nombre y su NIF."; t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); }
@@ -1530,41 +1544,39 @@ function ddInterpretar(orig, hoy){
   // ORIGEN y DESTINO: "de X a Y" explícito, si no, lugares conocidos por orden de aparición
   const fragALugar = frag => {
     frag = frag.trim(); if (!frag) return null;
-    let best = null, bp = 0;
-    db.lugares.forEach(l => { const p = Math.max(ddCoincide(frag, l), ddCoincide(frag, aliasDe(l))); if (p > bp) { bp = p; best = l; } });
-    if (best && bp >= 1) return { v: best, ok: true };
+    const el = ddElegir(frag, db.lugares, l => aliasDe(l) + " " + l);
+    if (el && el.v) return { v: el.v, ok: true };
+    if (el && el.duda) { const corto = frag.split(" ").slice(0, 7).join(" "); return { v: ddCapital(corto), ok: false, duda: el.duda }; }
     if (frag.split(" ").length <= 7) return { v: ddCapital(frag), ok: false };
     return null;
   };
   m = t.match(/\b(?:de|desde)\b (.+?) \b(?:a|hasta)\b (.+?)(?= (?:con|para|hoy|manana|pasado|el dia|observaciones|matricula|albaran)\b| \d|$)/);
   if (m) {
     const o = fragALugar(m[1]), ds = fragALugar(m[2]);
-    if (o) { r.origen = o.v; r.ok.origen = o.ok; if (!o.ok) r.dudas.origen = "Origen «" + o.v + "» no está en tus lugares: revísalo."; }
-    if (ds) { r.destino = ds.v; r.ok.destino = ds.ok; if (!ds.ok) r.dudas.destino = "Destino «" + ds.v + "» no está en tus lugares: revísalo."; }
+    if (o) { r.origen = o.v; r.ok.origen = o.ok; if (!o.ok) r.dudas.origen = "Origen «" + o.v + "»: revísalo" + (o.duda ? " (¿" + o.duda.join(" / ") + "?)" : "") + "."; }
+    if (ds) { r.destino = ds.v; r.ok.destino = ds.ok; if (!ds.ok) r.dudas.destino = "Destino «" + ds.v + "»: revísalo" + (ds.duda ? " (¿" + ds.duda.join(" / ") + "?)" : "") + "."; }
     t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim();
   } else {
-    const encontrados = [];
-    db.lugares.forEach(l => {
-      const p = ddCoincide(t, l) || ddCoincide(t, aliasDe(l));
-      if (p >= 1) { const pos = t.indexOf(ddNorm(aliasDe(l)).split(" ")[0]); encontrados.push({ l, pos: pos < 0 ? 999 : pos }); }
-    });
-    encontrados.sort((a, b) => a.pos - b.pos);
-    if (encontrados[0]) { r.origen = encontrados[0].l; r.ok.origen = true; }
-    if (encontrados[1]) { r.destino = encontrados[1].l; r.ok.destino = true; }
+    const puntuados = db.lugares.map(l => {
+      const a = ddScore(t, aliasDe(l) + " " + l);
+      const ws = ddNorm(aliasDe(l)).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+      let pos = 999; ws.forEach(w => { const p2 = t.indexOf(w); if (p2 >= 0 && p2 < pos) pos = p2; });
+      return { l, s: a, pos };
+    }).filter(c => c.s.full || c.s.m >= 2 || (c.s.m >= 1 && c.s.m === c.s.tot)).sort((x, y) => x.pos - y.pos);
+    if (puntuados[0]) { r.origen = puntuados[0].l; r.ok.origen = true; }
+    if (puntuados[1]) { r.destino = puntuados[1].l; r.ok.destino = true; }
   }
   if (!r.origen) r.dudas.origen = r.dudas.origen || "No he oído el origen.";
   if (!r.destino) r.dudas.destino = r.dudas.destino || "No he oído el destino.";
 
   // MERCANCÍA: la que venía pegada a la cantidad, una conocida, o las palabras que sobren
   if (r.mercancia) {
-    let best = null, bp = 0;
-    db.mercancias.forEach(mm => { const p = ddCoincide(r.mercancia, mm); if (p > bp) { bp = p; best = mm; } });
-    if (best && bp >= 1) r.mercancia = best;
+    const el = ddElegir(r.mercancia, db.mercancias, x => x);
+    if (el && el.v) r.mercancia = el.v;
     r.ok.mercancia = true;
   } else {
-    let best = null, bp = 0;
-    db.mercancias.forEach(mm => { const p = ddCoincide(t, mm); if (p > bp) { bp = p; best = mm; } });
-    if (best && bp >= 1) { r.mercancia = best; r.ok.mercancia = true; }
+    const el = ddElegir(t, db.mercancias, x => x);
+    if (el && el.v) { r.mercancia = el.v; r.ok.mercancia = true; }
     else {
       const rel = new Set("y e o la el los las lo un una unos unas de del al a en por para con que se son sera es hoy manana pasado esta este tarde noche dia dias deca apunta apunte apuntar anota anotar pon poner pone aviso servicio cliente cargador numero cantidad palets palet pales bultos unidades kilos kilo kg toneladas peso volumen metros cubicos m3 aproximadamente aprox hora horas matricula albaran observaciones lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre dame mi un nuevo nueva emitir emite origen destino desde hasta".split(" "));
       if (r.cliente) ddNorm(r.cliente).split(" ").forEach(w => rel.add(w));
