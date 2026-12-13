@@ -1709,8 +1709,9 @@ function ddRellenar(){
   const origGen = $("btn-generar").onclick;
   $("btn-generar").onclick = async ev => {
     if (document.querySelector("#vista-nuevo .dud") && $("dd-res").innerHTML) { $("estado").className = "estado-aviso estado-error"; $("estado").innerHTML = "⚠️ Revisa lo marcado en rojo antes de emitir."; return; }
+    const u0 = (typeof ultimo !== "undefined") ? ultimo : null;
     const r = origGen ? await origGen(ev) : null;
-    if (!$("qr-vista").classList.contains("oculto")) { $("dd-texto").value = ""; $("dd-res").innerHTML = ""; ddConf = { cliente:($("c-nombre").value||"").trim(), origen:"", destino:"", mercancia:"", cantidad:"", peso:"", vol:"", fecha:"" }; ddDudas = {}; document.querySelectorAll("#vista-nuevo .dud").forEach(e => e.classList.remove("dud")); }
+    if ((typeof ultimo !== "undefined") && ultimo && ultimo !== u0) { $("dd-texto").value = ""; $("dd-res").innerHTML = ""; ddConf = { cliente:($("c-nombre").value||"").trim(), origen:"", destino:"", mercancia:"", cantidad:"", peso:"", vol:"", fecha:"" }; ddDudas = {}; document.querySelectorAll("#vista-nuevo .dud").forEach(e => e.classList.remove("dud")); }
     return r;
   };
 })();
