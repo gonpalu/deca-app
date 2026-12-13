@@ -1478,7 +1478,7 @@ function ddInterpretar(orig, hoy){
   // matrícula
   m = t0.match(/\bmatricula\b ([a-z0-9]+)/);
   if (m) { r.matricula = m[1].toUpperCase(); t0 = (t0.slice(0, m.index) + " " + t0.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); r.ok.matricula = true; }
-  let t = ddNumeros(t0);
+  let t = ddNumeros(t0).replace(/\b(unos|unas|aprox\w*|mas o menos|alrededor de|en torno a)\b/g, " ").replace(/\s+/g, " ").trim();
 
   // PESO
   let mp;
@@ -1499,7 +1499,7 @@ function ddInterpretar(orig, hoy){
 
   // CANTIDAD (+ mercancía pegada: "7 palets de pellets")
   let mc;
-  if ((mc = t.match(/\b(\d+) ?(palets?|pales|bultos?|unidades)(?: de ([a-z0-9 ]+?))?(?= (?:de|desde|a|hasta|para|con|hoy|manana|pasado|el|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b| \d|$)/))) {
+  if ((mc = t.match(/\b(\d+) ?(palets?|pales|bultos?|unidades)(?: de ([a-z0-9 ]+?))?(?= (?:de|desde|a|hasta|para|con|y|e|o|hoy|manana|pasado|el|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b| \d|$)/))) {
     r.cantidad = mc[1]; r.unidad = /^bulto/.test(mc[2]) ? "Bultos" : "Palets"; r.ok.cantidad = true;
     if (mc[3]) r.mercancia = ddCapital(mc[3].trim());
     t = (t.slice(0, mc.index) + " " + t.slice(mc.index + mc[0].length)).replace(/\s+/g," ").trim();
