@@ -1526,6 +1526,22 @@ function ddInterpretar(orig, hoy){
     t = t.replace(/pasado manana|manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo/g, " ").replace(/\s+/g," ").trim();
   }
 
+  const fragALugar = frag0 => {
+    let frag = frag0.trim().replace(/^(?:de|desde|a|hasta|para|con|y|e|o)\b\s*/i, "").replace(/\s*\b(?:de|a|para|con|y|e|o)$/i, "").trim();
+    if (!frag) return null;
+    const el = ddElegir(frag, db.lugares, l => aliasDe(l) + " " + l);
+    if (el && el.v) return { v: el.v, ok: true };
+    if (el && el.duda) { const corto = frag.split(" ").slice(0, 7).join(" "); return { v: ddCapital(corto), ok: false, duda: el.duda }; }
+    if (frag.split(" ").length <= 7) return { v: ddCapital(frag), ok: false };
+    return null;
+  };
+  m = t.match(/\b(?:de|desde)\b (.+?) \b(?:a|hasta)\b (.+?)(?= (?:con|para|hoy|manana|pasado|el dia|observaciones|matricula|albaran)\b| \d|$)/);
+  if (m) {
+    const o = fragALugar(m[1]), ds = fragALugar(m[2]);
+    if (o) { r.origen = o.v; r.ok.origen = o.ok; if (!o.ok) r.dudas.origen = "Origen «" + o.v + "»: revísalo" + (o.duda ? " (¿" + o.duda.join(" / ") + "?)" : "") + "."; }
+    if (ds) { r.destino = ds.v; r.ok.destino = ds.ok; if (!ds.ok) r.dudas.destino = "Destino «" + ds.v + "»: revísalo" + (ds.duda ? " (¿" + ds.duda.join(" / ") + "?)" : "") + "."; }
+    t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim();
+
   // CLIENTE (cargador): lista conocida, si no "para X"
   const elegidoC = ddElegir(t, db.clientes, c => c.nombre);
   if (elegidoC && elegidoC.v) {
@@ -1542,21 +1558,8 @@ function ddInterpretar(orig, hoy){
   }
 
   // ORIGEN y DESTINO: "de X a Y" explícito, si no, lugares conocidos por orden de aparición
-  const fragALugar = frag => {
-    frag = frag.trim(); if (!frag) return null;
-    const el = ddElegir(frag, db.lugares, l => aliasDe(l) + " " + l);
-    if (el && el.v) return { v: el.v, ok: true };
-    if (el && el.duda) { const corto = frag.split(" ").slice(0, 7).join(" "); return { v: ddCapital(corto), ok: false, duda: el.duda }; }
-    if (frag.split(" ").length <= 7) return { v: ddCapital(frag), ok: false };
-    return null;
-  };
-  m = t.match(/\b(?:de|desde)\b (.+?) \b(?:a|hasta)\b (.+?)(?= (?:con|para|hoy|manana|pasado|el dia|observaciones|matricula|albaran)\b| \d|$)/);
-  if (m) {
-    const o = fragALugar(m[1]), ds = fragALugar(m[2]);
-    if (o) { r.origen = o.v; r.ok.origen = o.ok; if (!o.ok) r.dudas.origen = "Origen «" + o.v + "»: revísalo" + (o.duda ? " (¿" + o.duda.join(" / ") + "?)" : "") + "."; }
-    if (ds) { r.destino = ds.v; r.ok.destino = ds.ok; if (!ds.ok) r.dudas.destino = "Destino «" + ds.v + "»: revísalo" + (ds.duda ? " (¿" + ds.duda.join(" / ") + "?)" : "") + "."; }
-    t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim();
-  } else {
+  }
+  if (!r.origen) {
     const puntuados = db.lugares.map(l => {
       const a = ddScore(t, aliasDe(l) + " " + l);
       const ws = ddNorm(aliasDe(l)).split(/[^a-z0-9]+/).filter(w => w.length >= 4);
@@ -1640,30 +1643,33 @@ function ddRellenar(){
   const res = $("dd-res");
   if (!texto) { res.innerHTML = ""; return; }
   ddPrimeraFila();
+  const prev = ddConfirmados();
   const r = ddInterpretar(texto, new Date());
-  if (r.cliente) $("c-nombre").value = r.cliente;
-  else if (r.clienteNuevo) $("c-nombre").value = r.clienteNuevo;
-  if (r.origen) ddCampo("e-origen").value = r.origen;
-  if (r.destino) ddCampo("e-destino").value = r.destino;
-  if (r.mercancia) ddCampo("e-mercancia").value = r.mercancia;
-  if (r.cantidad) {
+  if (!prev.cliente) {
+    if (r.cliente) $("c-nombre").value = r.cliente;
+    else if (r.clienteNuevo) $("c-nombre").value = r.clienteNuevo;
+  }
+  if (!prev.origen && r.origen) ddCampo("e-origen").value = r.origen;
+  if (!prev.destino && r.destino) ddCampo("e-destino").value = r.destino;
+  if (!prev.mercancia && r.mercancia) ddCampo("e-mercancia").value = r.mercancia;
+  if (!prev.cantidad && r.cantidad) {
     ddCampo("e-bultos").value = r.cantidad;
     ddPrimeraFila().querySelectorAll(".tipo-op").forEach(b2 => b2.classList.toggle("sel", b2.dataset.t === (r.unidad || "Palets")));
   }
-  if (r.peso) ddCampo("e-peso").value = r.peso;
-  if (r.vol) ddCampo("e-vol").value = r.vol;
+  if (!prev.peso && r.peso) ddCampo("e-peso").value = r.peso;
+  if (!prev.vol && r.vol) ddCampo("e-vol").value = r.vol;
   if (r.fecha) ddCampo("e-fecha").value = r.fecha;
   if (r.albaran) ddCampo("e-albaran").value = r.albaran;
   if (r.matricula) $("vehiculo").value = r.matricula;
   if (r.observ) $("observ-t").value = r.observ;
-  if (r.ok.cliente) ddConf.cliente = r.cliente;
-  if (r.clienteNuevo) ddConf.cliente = r.clienteNuevo;
-  if (r.ok.origen) ddConf.origen = r.origen;
-  if (r.ok.destino) ddConf.destino = r.destino;
-  if (r.ok.mercancia) ddConf.mercancia = r.mercancia;
-  if (r.ok.cantidad) ddConf.cantidad = String(r.cantidad);
-  if (r.ok.peso) ddConf.peso = String(r.peso);
-  if (r.ok.vol) ddConf.vol = String(r.vol);
+  if (!prev.cliente && r.ok.cliente) ddConf.cliente = r.cliente;
+  if (!prev.cliente && r.clienteNuevo) ddConf.cliente = r.clienteNuevo;
+  if (!prev.origen && r.ok.origen) ddConf.origen = r.origen;
+  if (!prev.destino && r.ok.destino) ddConf.destino = r.destino;
+  if (!prev.mercancia && r.ok.mercancia) ddConf.mercancia = r.mercancia;
+  if (!prev.cantidad && r.ok.cantidad) ddConf.cantidad = String(r.cantidad);
+  if (!prev.peso && r.ok.peso) ddConf.peso = String(r.peso);
+  if (!prev.vol && r.ok.vol) ddConf.vol = String(r.vol);
   if (r.fecha) ddConf.fecha = r.fecha; else ddConf.fecha = ddVal("e-fecha");
   ddDudas = r.dudas;
   const conf = ddConfirmados();
