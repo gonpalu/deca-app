@@ -1471,7 +1471,11 @@ function ddInterpretar(orig, hoy){
   let t0 = ddNorm(orig);
   // observaciones (cola del texto)
   let m = t0.match(/\bobservaciones\b (.+)$/);
-  if (m) { r.observ = ddCapital(m[1]); t0 = t0.slice(0, m.index).trim(); r.ok.observ = true; }
+  if (m) {
+    const mo = orig.match(/observaciones[:\s]+(.+)$/i);
+    r.observ = ddCapital((mo ? mo[1] : m[1]).trim());
+    t0 = t0.slice(0, m.index).trim(); r.ok.observ = true;
+  }
   // albarán
   m = t0.match(/\balbaran\b (?:numero |n )?([a-z0-9\/-]+)/);
   if (m) { r.albaran = m[1].toUpperCase(); t0 = (t0.slice(0, m.index) + " " + t0.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); r.ok.albaran = true; }
