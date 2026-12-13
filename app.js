@@ -1112,7 +1112,7 @@ $("btn-guardar").onclick = () => {
   setTimeout(() => $("guardado-ok").textContent = "", 2500);
 };
 
-const APP_VERSION = "v61 · 11 dic 22:55";
+const APP_VERSION = "v62 · 13 dic 10:50";
 document.addEventListener("DOMContentLoaded", () => { const v = $("version-app"); if (v) v.textContent = "Gonpalu 2026 · " + APP_VERSION; });
 const vEl = $("version-app"); if (vEl) vEl.textContent = "Gonpalu 2026 · " + APP_VERSION;
 
@@ -1402,3 +1402,297 @@ if ($("ruta-buscar")) $("ruta-buscar").addEventListener("input", () => {
   res.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = "🔁 " + p.nombre; b.onclick = () => { aplicarPlantilla(p); cerrarCombos(); inp.value = ""; }; lista.appendChild(b); });
   caja.after(lista);
 });
+
+/* ===== Dictado: rellenar el formulario del DeCA desde una frase (mismo sistema que el Calendario) ===== */
+const D2_NUM = {cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintiun:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
+const D2_DIAS = {domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6};
+const D2_MESES = {enero:0,febrero:1,marzo:2,abril:3,mayo:4,junio:5,julio:6,agosto:7,septiembre:8,setiembre:8,octubre:9,noviembre:10,diciembre:11};
+function ddNorm(s){
+  return String(s).toLowerCase().replace(/[áàäâ]/g,"a").replace(/[éèëê]/g,"e").replace(/[íìïî]/g,"i").replace(/[óòöô]/g,"o").replace(/[úùüû]/g,"u").replace(/ñ/g,"n")
+    .replace(/[,;¡!¿?"]/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
+}
+function ddNumeros(t){
+  const tk = t.split(" "); const out = []; let i = 0;
+  const esN = w => Object.prototype.hasOwnProperty.call(D2_NUM, w) || w === "mil";
+  while (i < tk.length) {
+    if (!esN(tk[i])) { out.push(tk[i]); i++; continue; }
+    let total = 0, cur = 0, j = i;
+    while (j < tk.length) {
+      const w = tk[j];
+      if (w === "mil") { total += (cur || 1) * 1000; cur = 0; j++; }
+      else if (Object.prototype.hasOwnProperty.call(D2_NUM, w)) { cur += D2_NUM[w]; j++; }
+      else if (w === "y" && j + 1 < tk.length && Object.prototype.hasOwnProperty.call(D2_NUM, tk[j+1]) && D2_NUM[tk[j+1]] < 10 && cur >= 20) { j++; }
+      else break;
+    }
+    out.push(String(total + cur)); i = j;
+  }
+  return out.join(" ");
+}
+function ddPad(n){ return ("0" + n).slice(-2); }
+function ddISO(d){ return d.getFullYear() + "-" + ddPad(d.getMonth()+1) + "-" + ddPad(d.getDate()); }
+function ddRh(x){ return x.replace(/rh/g, "r").replace(/h/g, "").replace(/v/g, "b").replace(/z/g, "s"); }
+function ddLev(a, b){ const d = []; for (let i = 0; i <= a.length; i++) d[i] = [i]; for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return d[a.length][b.length]; }
+/* devuelve true si la palabra w (>=3 letras) aparece en t, con tolerancia a faltas del dictado */
+function ddPalOida(t, w){
+  const tk = t.split(" ");
+  for (const x of tk) {
+    if (x.length < 3) continue;
+    if (x === w) return true;
+    const lim = w.length >= 8 ? 2 : 1;
+    if (Math.abs(x.length - w.length) <= 1 && ddLev(ddRh(x), ddRh(w)) <= lim) return true;
+  }
+  return false;
+}
+/* puntúa cuánto coincide un nombre conocido (cliente, lugar, mercancía) con el texto */
+function ddCoincide(t, nombre){
+  const ws = ddNorm(nombre).split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !/^\d+$/.test(w));
+  if (!ws.length) return 0;
+  let n = 0; ws.forEach(w => { if (ddPalOida(t, w)) n++; });
+  return n === ws.length ? ws.length : (n > 0 ? n / 10 : 0);
+}
+function ddCapital(s){ s = s.trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+function ddPrimeraFila(){ let e = document.querySelector("#envios .envio"); if (!e && typeof nuevoEnvio === "function") { nuevoEnvio(); e = document.querySelector("#envios .envio"); } return e; }
+function ddCampo(cls){ const e = ddPrimeraFila(); return e ? e.querySelector("." + cls) : null; }
+function ddVal(cls){ const e = ddCampo(cls); return (e && e.value || "").trim(); }
+
+function ddInterpretar(orig, hoy){
+  const r = { cliente:null, clienteNuevo:null, origen:null, destino:null, mercancia:null, cantidad:null, unidad:null, peso:null, vol:null, fecha:null, albaran:null, matricula:null, observ:null, dudas:{}, ok:{} };
+  let t0 = ddNorm(orig);
+  // observaciones (cola del texto)
+  let m = t0.match(/\bobservaciones\b (.+)$/);
+  if (m) { r.observ = ddCapital(m[1]); t0 = t0.slice(0, m.index).trim(); r.ok.observ = true; }
+  // albarán
+  m = t0.match(/\balbaran\b (?:numero |n )?([a-z0-9\/-]+)/);
+  if (m) { r.albaran = m[1].toUpperCase(); t0 = (t0.slice(0, m.index) + " " + t0.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); r.ok.albaran = true; }
+  // matrícula
+  m = t0.match(/\bmatricula\b ([a-z0-9]+)/);
+  if (m) { r.matricula = m[1].toUpperCase(); t0 = (t0.slice(0, m.index) + " " + t0.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); r.ok.matricula = true; }
+  let t = ddNumeros(t0);
+
+  // PESO
+  let mp;
+  if ((mp = t.match(/\b(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?|\d+(?:\.\d+)?) ?(kilos?|kg|kgs|kilogramos|toneladas?|tn)\b/))) {
+    let v = mp[1];
+    if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ""); else v = v.replace(",", ".");
+    let num = parseFloat(v); if (/^(tonelada|toneladas|tn)$/.test(mp[2])) num = num * 1000;
+    r.peso = String(Math.round(num * 100) / 100); r.ok.peso = true;
+    t = (t.slice(0, mp.index) + " " + t.slice(mp.index + mp[0].length)).replace(/\s+/g," ").trim();
+  } else r.dudas.peso = "No he oído el peso.";
+
+  // VOLUMEN
+  let mv;
+  if ((mv = t.match(/\b(\d+(?:[.,]\d+)?) ?(m3|mc|metros cubicos|cubos)\b/))) {
+    r.vol = mv[1].replace(",", "."); r.ok.vol = true;
+    t = (t.slice(0, mv.index) + " " + t.slice(mv.index + mv[0].length)).replace(/\s+/g," ").trim();
+  } else r.dudas.vol = "No he oído el volumen.";
+
+  // CANTIDAD (+ mercancía pegada: "7 palets de pellets")
+  let mc;
+  if ((mc = t.match(/\b(\d+) ?(palets?|pales|bultos?|unidades)(?: de ([a-z0-9 ]+?))?(?= (?:de|desde|a|hasta|para|con|hoy|manana|pasado|el|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b| \d|$)/))) {
+    r.cantidad = mc[1]; r.unidad = /^bulto/.test(mc[2]) ? "Bultos" : "Palets"; r.ok.cantidad = true;
+    if (mc[3]) r.mercancia = ddCapital(mc[3].trim());
+    t = (t.slice(0, mc.index) + " " + t.slice(mc.index + mc[0].length)).replace(/\s+/g," ").trim();
+  } else r.dudas.cantidad = "No he oído la cantidad de palets o bultos.";
+
+  // FECHA
+  const hoy0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  let d = null, md;
+  if (/\bpasado manana\b/.test(t)) { d = new Date(hoy0); d.setDate(d.getDate() + 2); }
+  else if (/\bmanana\b/.test(t)) { d = new Date(hoy0); d.setDate(d.getDate() + 1); }
+  else if (/\bhoy\b/.test(t)) { d = new Date(hoy0); }
+  else if ((md = t.match(/\b(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\b/))) {
+    d = new Date(hoy0.getFullYear(), +md[2] - 1, +md[1]);
+    if (md[3]) d.setFullYear(+md[3] < 100 ? 2000 + +md[3] : +md[3]); else if (d < hoy0) d.setFullYear(d.getFullYear() + 1);
+  }
+  else if ((md = t.match(/\b(?:el )?(?:dia )?(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/))) {
+    d = new Date(hoy0.getFullYear(), D2_MESES[md[2]], +md[1]); if (d < hoy0) d.setFullYear(d.getFullYear() + 1);
+  }
+  else if ((md = t.match(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/))) {
+    const objetivo = D2_DIAS[md[1]]; let dif = (objetivo - hoy0.getDay() + 7) % 7; if (dif === 0) dif = 7;
+    d = new Date(hoy0); d.setDate(d.getDate() + dif);
+  }
+  if (d) { r.fecha = ddISO(d); r.ok.fecha = true;
+    t = t.replace(/pasado manana|manana|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo/g, " ").replace(/\s+/g," ").trim();
+  }
+
+  // CLIENTE (cargador): lista conocida, si no "para X"
+  const nombresC = db.clientes.map(c => c.nombre);
+  let mejor = null, mejorP = 0;
+  nombresC.forEach(n => { const p = ddCoincide(t, n); if (p > mejorP) { mejorP = p; mejor = n; } });
+  if (mejor && mejorP >= 1) { r.cliente = mejor; r.ok.cliente = true; t = t.replace(ddNorm(mejor).split(" ")[0], " ").replace(/\s+/g," ").trim(); }
+  else {
+    m = t.match(/\bpara ([a-z][a-z ]*?)(?= (?:de|desde|con|hoy|manana|pasado|el|a las|para el|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b| \d|$)/);
+    if (m && m[1].trim().length >= 3) { r.clienteNuevo = ddCapital(m[1].trim()); r.dudas.cliente = "«" + r.clienteNuevo + "» no está en tus clientes. Lo pongo como nuevo: revisa el nombre y su NIF."; t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim(); }
+    else r.dudas.cliente = "No reconozco el cargador.";
+  }
+
+  // ORIGEN y DESTINO: "de X a Y" explícito, si no, lugares conocidos por orden de aparición
+  const fragALugar = frag => {
+    frag = frag.trim(); if (!frag) return null;
+    let best = null, bp = 0;
+    db.lugares.forEach(l => { const p = Math.max(ddCoincide(frag, l), ddCoincide(frag, aliasDe(l))); if (p > bp) { bp = p; best = l; } });
+    if (best && bp >= 1) return { v: best, ok: true };
+    if (frag.split(" ").length <= 7) return { v: ddCapital(frag), ok: false };
+    return null;
+  };
+  m = t.match(/\b(?:de|desde)\b (.+?) \b(?:a|hasta)\b (.+?)(?= (?:con|para|hoy|manana|pasado|el dia|observaciones|matricula|albaran)\b| \d|$)/);
+  if (m) {
+    const o = fragALugar(m[1]), ds = fragALugar(m[2]);
+    if (o) { r.origen = o.v; r.ok.origen = o.ok; if (!o.ok) r.dudas.origen = "Origen «" + o.v + "» no está en tus lugares: revísalo."; }
+    if (ds) { r.destino = ds.v; r.ok.destino = ds.ok; if (!ds.ok) r.dudas.destino = "Destino «" + ds.v + "» no está en tus lugares: revísalo."; }
+    t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim();
+  } else {
+    const encontrados = [];
+    db.lugares.forEach(l => {
+      const p = ddCoincide(t, l) || ddCoincide(t, aliasDe(l));
+      if (p >= 1) { const pos = t.indexOf(ddNorm(aliasDe(l)).split(" ")[0]); encontrados.push({ l, pos: pos < 0 ? 999 : pos }); }
+    });
+    encontrados.sort((a, b) => a.pos - b.pos);
+    if (encontrados[0]) { r.origen = encontrados[0].l; r.ok.origen = true; }
+    if (encontrados[1]) { r.destino = encontrados[1].l; r.ok.destino = true; }
+  }
+  if (!r.origen) r.dudas.origen = r.dudas.origen || "No he oído el origen.";
+  if (!r.destino) r.dudas.destino = r.dudas.destino || "No he oído el destino.";
+
+  // MERCANCÍA: la que venía pegada a la cantidad, una conocida, o las palabras que sobren
+  if (r.mercancia) {
+    let best = null, bp = 0;
+    db.mercancias.forEach(mm => { const p = ddCoincide(r.mercancia, mm); if (p > bp) { bp = p; best = mm; } });
+    if (best && bp >= 1) r.mercancia = best;
+    r.ok.mercancia = true;
+  } else {
+    let best = null, bp = 0;
+    db.mercancias.forEach(mm => { const p = ddCoincide(t, mm); if (p > bp) { bp = p; best = mm; } });
+    if (best && bp >= 1) { r.mercancia = best; r.ok.mercancia = true; }
+    else {
+      const rel = new Set("y e o la el los las lo un una unos unas de del al a en por para con que se son sera es hoy manana pasado esta este tarde noche dia dias deca apunta apunte apuntar anota anotar pon poner pone aviso servicio cliente cargador numero cantidad palets palet pales bultos unidades kilos kilo kg toneladas peso volumen metros cubicos m3 aproximadamente aprox hora horas matricula albaran observaciones lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre dame mi un nuevo nueva emitir emite origen destino desde hasta".split(" "));
+      if (r.cliente) ddNorm(r.cliente).split(" ").forEach(w => rel.add(w));
+      if (r.origen) ddNorm(r.origen).split(/[^a-z0-9]+/).forEach(w => rel.add(w));
+      if (r.destino) ddNorm(r.destino).split(/[^a-z0-9]+/).forEach(w => rel.add(w));
+      const nuevo = t.split(" ").filter(w => w && !rel.has(w) && !/\d/.test(w));
+      if (nuevo.length && nuevo.length <= 4) { r.mercancia = ddCapital(nuevo.join(" ")); r.ok.mercancia = true; r.dudas.mercancia = "Mercancía «" + r.mercancia + "»: revísala."; }
+      else r.dudas.mercancia = "No he oído la mercancía.";
+    }
+  }
+  return r;
+}
+
+/* Confirmaciones del dictado: último valor entendido claro por campo ("" = sin confirmar) */
+let ddConf = { cliente:"", origen:"", destino:"", mercancia:"", cantidad:"", peso:"", vol:"", fecha:"" };
+let ddDudas = {};
+function ddConfirmados(){
+  return {
+    cliente: ddConf.cliente !== "" && ddConf.cliente === ($("c-nombre").value || "").trim(),
+    origen: ddConf.origen !== "" && ddConf.origen === ddVal("e-origen"),
+    destino: ddConf.destino !== "" && ddConf.destino === ddVal("e-destino"),
+    mercancia: ddConf.mercancia !== "" && ddConf.mercancia === ddVal("e-mercancia"),
+    cantidad: ddConf.cantidad !== "" && ddConf.cantidad === ddVal("e-bultos"),
+    peso: ddConf.peso !== "" && ddConf.peso === ddVal("e-peso"),
+    vol: ddConf.vol !== "" && ddConf.vol === ddVal("e-vol"),
+    fecha: ddVal("e-fecha") !== ""
+  };
+}
+function ddMarcarEl(el, malo){ if (el) el.classList.toggle("dud", !!malo); }
+function ddPintar(){
+  const res = $("dd-res");
+  const conf = ddConfirmados();
+  const verde = (lab, v) => "<div class='d-ok'>✔️ " + lab + ": " + v + "</div>";
+  const roja = t => "<div class='d-mal'>❗ " + t + "</div>";
+  const lineas = []; const faltan = [];
+  if (conf.cliente) lineas.push(verde("cargador", ($("c-nombre").value || "").trim())); else { faltan.push("el cargador"); lineas.push(roja(ddDudas.cliente || "Falta el cargador.")); }
+  if (conf.origen) lineas.push(verde("origen", ddVal("e-origen").replace(/\n/g, ", "))); else { faltan.push("el origen"); lineas.push(roja(ddDudas.origen || "Falta el origen.")); }
+  if (conf.destino) lineas.push(verde("destino", ddVal("e-destino").replace(/\n/g, ", "))); else { faltan.push("el destino"); lineas.push(roja(ddDudas.destino || "Falta el destino.")); }
+  if (conf.mercancia) lineas.push(verde("mercancía", ddVal("e-mercancia"))); else { faltan.push("la mercancía"); lineas.push(roja(ddDudas.mercancia || "Falta la mercancía.")); }
+  if (conf.cantidad) { const u = (ddPrimeraFila().querySelector(".tipo-op.sel") || {}).textContent || ""; lineas.push(verde("cantidad", ddVal("e-bultos") + " " + u)); } else { faltan.push("la cantidad"); lineas.push(roja(ddDudas.cantidad || "Falta la cantidad.")); }
+  if (conf.peso) lineas.push(verde("peso", ddVal("e-peso") + " kg")); else { faltan.push("el peso"); lineas.push(roja(ddDudas.peso || "Falta el peso.")); }
+  if (conf.vol) lineas.push(verde("volumen", ddVal("e-vol") + " m³")); else { faltan.push("el volumen"); lineas.push(roja(ddDudas.vol || "Falta el volumen.")); }
+  const f = ddVal("e-fecha");
+  lineas.push(verde("fecha", f ? fmtFecha(f) + (f === hoyISO() ? " (hoy)" : "") : "(sin fecha)"));
+  if (ddVal("e-albaran")) lineas.push(verde("albarán", ddVal("e-albaran")));
+  const nota = faltan.length ? "Dicta solo lo que falta: " + faltan.join(", ") + ". No se emite nada solo." : "Todo listo. Revisa y pulsa:";
+  res.innerHTML = lineas.join("") + "<div class='d-nota'>" + nota + "</div>";
+  if (!faltan.length) {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "dd-emitir"; b.className = "boton d-apuntar-btn";
+    b.textContent = (typeof modificando !== "undefined" && modificando) ? "✅ Guardar la modificación" : "✅ Emitir DeCA";
+    b.onclick = () => { if (!b.disabled) { b.disabled = true; $("btn-generar").click(); setTimeout(() => { b.disabled = false; }, 1500); } };
+    res.appendChild(b);
+    b.scrollIntoView({ block:"nearest" });
+  }
+  return faltan;
+}
+function ddRefrescar(){ if ($("dd-res").innerHTML) ddPintar(); }
+function ddRellenar(){
+  const texto = $("dd-texto").value.trim();
+  const res = $("dd-res");
+  if (!texto) { res.innerHTML = ""; return; }
+  ddPrimeraFila();
+  const r = ddInterpretar(texto, new Date());
+  if (r.cliente) $("c-nombre").value = r.cliente;
+  else if (r.clienteNuevo) $("c-nombre").value = r.clienteNuevo;
+  if (r.origen) ddCampo("e-origen").value = r.origen;
+  if (r.destino) ddCampo("e-destino").value = r.destino;
+  if (r.mercancia) ddCampo("e-mercancia").value = r.mercancia;
+  if (r.cantidad) {
+    ddCampo("e-bultos").value = r.cantidad;
+    ddPrimeraFila().querySelectorAll(".tipo-op").forEach(b2 => b2.classList.toggle("sel", b2.dataset.t === (r.unidad || "Palets")));
+  }
+  if (r.peso) ddCampo("e-peso").value = r.peso;
+  if (r.vol) ddCampo("e-vol").value = r.vol;
+  if (r.fecha) ddCampo("e-fecha").value = r.fecha;
+  if (r.albaran) ddCampo("e-albaran").value = r.albaran;
+  if (r.matricula) $("vehiculo").value = r.matricula;
+  if (r.observ) $("observ-t").value = r.observ;
+  if (r.ok.cliente) ddConf.cliente = r.cliente;
+  if (r.clienteNuevo) ddConf.cliente = r.clienteNuevo;
+  if (r.ok.origen) ddConf.origen = r.origen;
+  if (r.ok.destino) ddConf.destino = r.destino;
+  if (r.ok.mercancia) ddConf.mercancia = r.mercancia;
+  if (r.ok.cantidad) ddConf.cantidad = String(r.cantidad);
+  if (r.ok.peso) ddConf.peso = String(r.peso);
+  if (r.ok.vol) ddConf.vol = String(r.vol);
+  if (r.fecha) ddConf.fecha = r.fecha; else ddConf.fecha = ddVal("e-fecha");
+  ddDudas = r.dudas;
+  const conf = ddConfirmados();
+  ddMarcarEl($("c-nombre"), !conf.cliente);
+  ddMarcarEl(ddCampo("e-origen"), !conf.origen); ddMarcarEl(ddCampo("e-destino"), !conf.destino);
+  ddMarcarEl(ddCampo("e-mercancia"), !conf.mercancia); ddMarcarEl(ddCampo("e-bultos"), !conf.cantidad);
+  ddMarcarEl(ddCampo("e-peso"), !conf.peso); ddMarcarEl(ddCampo("e-vol"), !conf.vol);
+  const faltan = ddPintar();
+  if (faltan.length) { const t = $("dd-texto"); t.value = ""; t.focus(); t.select(); }
+  return r;
+}
+(function(){
+  const caja = document.createElement("div"); caja.id = "dd-caja"; caja.className = "d-caja";
+  caja.innerHTML = '<label for="dd-texto">🎙️ Dictar el DeCA</label>' +
+    '<textarea id="dd-texto" rows="3" placeholder="Toca aquí y usa el micro del teclado. Ej.: Deca para Leroy Merlin de Azuqueca a Taracena, 7 palets de pellets, unos 7200 kilos y 8 metros cúbicos"></textarea>' +
+    '<div class="d-fila"><button class="boton boton-principal" id="dd-rellenar" type="button" style="margin-top:0">✨ Rellenar formulario</button><button class="boton boton-suave" id="dd-limpiar" type="button" style="margin-top:0">🧹 Limpiar formulario</button></div>' +
+    '<div id="dd-res"></div>';
+  const anchor = document.querySelector("#vista-nuevo .combo");
+  anchor.parentNode.insertBefore(caja, anchor);
+  const st = document.createElement("style");
+  st.textContent = ".d-caja{background:#1d2630;border-radius:14px;padding:12px;margin-bottom:14px;} .d-caja textarea{width:100%;} .d-fila{display:flex;gap:8px;margin-top:8px;} .d-fila button{flex:1;} .dud{border:2px solid #e5484d !important;background:#3a1a1c !important;} .d-ok{color:#b8f0cf;margin-top:4px;} .d-mal{color:#ff9a9a;margin-top:4px;font-weight:700;} .d-nota{opacity:.8;margin-top:8px;font-size:15px;} .d-apuntar-btn{width:100%;margin-top:10px;background:#1e9e52 !important;border-color:#1e9e52 !important;color:#fff !important;font-weight:700;font-size:18px;} .d-apuntar-btn:disabled{opacity:.6;}";
+  document.head.appendChild(st);
+  $("dd-rellenar").onclick = ddRellenar;
+  $("dd-limpiar").onclick = () => {
+    $("dd-texto").value = ""; $("dd-res").innerHTML = "";
+    ddConf = { cliente:"", origen:"", destino:"", mercancia:"", cantidad:"", peso:"", vol:"", fecha:"" }; ddDudas = {};
+    document.querySelectorAll("#vista-nuevo .dud").forEach(e => e.classList.remove("dud"));
+    $("btn-limpiar").click();
+  };
+  $("c-nombre").addEventListener("input", () => { ddConf.cliente = ($("c-nombre").value || "").trim(); $("c-nombre").classList.remove("dud"); ddRefrescar(); });
+  $("envios").addEventListener("input", ev => {
+    const el = ev.target; if (!el || !el.classList) return;
+    const mapa = { "e-origen":"origen", "e-destino":"destino", "e-mercancia":"mercancia", "e-bultos":"cantidad", "e-peso":"peso", "e-vol":"vol", "e-fecha":"fecha" };
+    for (const c in mapa) if (el.classList.contains(c)) { ddConf[mapa[c]] = (el.value || "").trim(); el.classList.remove("dud"); ddRefrescar(); break; }
+  });
+  // limpiar el dictado cuando el DeCA se ha emitido (aparece el QR)
+  const origGen = $("btn-generar").onclick;
+  $("btn-generar").onclick = async ev => {
+    if (document.querySelector("#vista-nuevo .dud") && $("dd-res").innerHTML) { $("estado").className = "estado-aviso estado-error"; $("estado").innerHTML = "⚠️ Revisa lo marcado en rojo antes de emitir."; return; }
+    const r = origGen ? await origGen(ev) : null;
+    if (!$("qr-vista").classList.contains("oculto")) { $("dd-texto").value = ""; $("dd-res").innerHTML = ""; ddConf = { cliente:($("c-nombre").value||"").trim(), origen:"", destino:"", mercancia:"", cantidad:"", peso:"", vol:"", fecha:"" }; ddDudas = {}; document.querySelectorAll("#vista-nuevo .dud").forEach(e => e.classList.remove("dud")); }
+    return r;
+  };
+})();
