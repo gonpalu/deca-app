@@ -1541,6 +1541,7 @@ function ddInterpretar(orig, hoy){
     if (o) { r.origen = o.v; r.ok.origen = o.ok; if (!o.ok) r.dudas.origen = "Origen «" + o.v + "»: revísalo" + (o.duda ? " (¿" + o.duda.join(" / ") + "?)" : "") + "."; }
     if (ds) { r.destino = ds.v; r.ok.destino = ds.ok; if (!ds.ok) r.dudas.destino = "Destino «" + ds.v + "»: revísalo" + (ds.duda ? " (¿" + ds.duda.join(" / ") + "?)" : "") + "."; }
     t = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g," ").trim();
+  }
 
   // CLIENTE (cargador): lista conocida, si no "para X"
   const elegidoC = ddElegir(t, db.clientes, c => c.nombre);
@@ -1558,7 +1559,6 @@ function ddInterpretar(orig, hoy){
   }
 
   // ORIGEN y DESTINO: "de X a Y" explícito, si no, lugares conocidos por orden de aparición
-  }
   if (!r.origen) {
     const puntuados = db.lugares.map(l => {
       const a = ddScore(t, aliasDe(l) + " " + l);
